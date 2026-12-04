@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>信息守门员 · 贴一段字，看看该不该信</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <h1>信息守门员</h1>
+    <p class="tagline">贴一段字，看看该不该信。</p>
+    <p class="sub">它不替你下结论，只告诉你这段话的依据有多扎实、哪里需要留个心眼。</p>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="panel">
+    <div class="try-row">
+      <span class="try-label">没想好贴什么？试试这个</span>
+      <div id="sample-buttons" class="sample-buttons"></div>
+    </div>
+
+    <textarea id="input" rows="9"
+      placeholder="把一段回答、文章或者朋友转发的内容贴进来…"></textarea>
+
+    <div class="actions">
+      <span id="counter" class="counter">0 / 3000 字</span>
+      <button id="analyze" class="btn-main" type="button">看看该不该信</button>
+    </div>
+  </section>
+
+  <section id="waiting" class="panel waiting" hidden>
+    <img class="kanshan" src="./kanshan/working.gif" alt="看山正在电脑前读这段文字" width="96" height="96">
+    <div class="waiting-body">
+      <p id="waiting-text" class="waiting-text">正在读这段文字…</p>
+      <p class="waiting-sub">这段字正在被拆开看，一会儿就好。</p>
+    </div>
+  </section>
+
+  <section id="result" class="panel result" hidden>
+    <div id="fallback-note" class="fallback-note" hidden>
+      网络打盹了，下面是预先准备的样例结果，不是本次实时分析。
+    </div>
+
+    <div class="result-head">
+      <img id="mascot" class="kanshan mascot" src="./kanshan/greet.gif" alt="看山" width="88" height="88">
+      <div class="head-text">
+        <div id="state-badge" class="state-badge">—</div>
+        <p id="reminder" class="reminder"></p>
+      </div>
+    </div>
+
+    <div class="fields">
+      <div class="field">
+        <span class="field-label">内容性质</span>
+        <span id="f-nature" class="field-value">—</span>
+      </div>
+      <div class="field">
+        <span class="field-label">证据充分度</span>
+        <span id="f-evidence" class="field-value">—</span>
+      </div>
+      <div class="field">
+        <span class="field-label">可信度建议</span>
+        <span id="f-credibility" class="field-value">—</span>
+      </div>
+    </div>
+
+    <div id="signals" class="signals"></div>
+
+    <div class="reasons-block">
+      <h3>它为什么这么判断</h3>
+      <ul id="reasons" class="reasons"></ul>
+    </div>
+
+    <div id="related-block" class="related-block" hidden>
+      <h3>知乎上围绕这个话题还有这些说法</h3>
+      <p class="related-note">
+        以下为<strong>预存示例</strong>，用于展示对照能力。数据通过知乎开放平台搜索能力
+        针对本示例话题预先采集，非实时检索；仅在使用上方三个示例时出现。
+      </p>
+      <ul id="related" class="related-list"></ul>
+    </div>
+  </section>
+
+  <section id="error" class="panel error-panel" hidden>
+    <p id="error-text"></p>
+  </section>
+
+</main>
+
+<footer class="wrap foot">
+  <h3>关于这个小工具</h3>
+  <dl>
+    <dt>怎么用</dt>
+    <dd>把一段文字贴进输入框，或者直接点上面三个按钮试试现成的样本。</dd>
+
+    <dt>隐私</dt>
+    <dd>提交的内容只用于本次分析，服务端不保存原文。模型密钥只存放在服务端，页面代码里没有密钥。</dd>
+
+    <dt>结果怎么看</dt>
+    <dd>不给评分和百分数。判断不确定时会显示「无法判断」，这比硬猜一个结论更可靠。</dd>
+
+    <dt>素材来源</dt>
+    <dd>知乎官方 IP「刘看山」动态素材来自赛事官方素材包（<code>kanshan_material.zip</code>），
+      按赛事规范仅在本比赛期间使用，不作商用。所用文件：<code>idle</code>、<code>working</code>、
+      <code>greet</code>、<code>sleep</code> 四个动态图，为减小体积已统一压缩至 180×180 并抽帧。</dd>
+
+    <dt>开源与字体</dt>
+    <dd>本项目未引入任何第三方运行时依赖或开源库；字体使用系统默认中文字体，未内嵌外部字体文件。</dd>
+
+    <dt>技术栈</dt>
+    <dd>原生 HTML / CSS / JavaScript，Node.js 内置模块实现的最小服务端，无第三方运行时依赖。</dd>
+  </dl>
+  <p class="disclaim">
+    知乎黑客松 S3 参赛作品，非知乎官方产品。分析结果由 AI 生成，仅供参考。
+  </p>
+</footer>
+
+<script src="./app.js"></script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+{
+  "name": "info-gatekeeper",
+  "version": "0.1.0",
+  "private": true,
+  "description": "信息守门员 - 内容可信度分析工具（知乎黑客松 S3 参赛作品）",
+  "type": "commonjs",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node server/index.js"
+  },
+  "engines": {
+    "node": ">=20 <21"
+  },
+  "dependencies": {}
+}

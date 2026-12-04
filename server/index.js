@@ -1,0 +1,270 @@
+'use strict';
+
+/**
+ * 信息守门员 · 最小服务端
+ *
+ * 只做一件事：接收文本，在服务端调用模型，返回处理后的结果。
+ * 前端永远不接触模型 Key，也不能修改提示词、模型和接口地址。
+ *
+ * 零第三方依赖，只用 Node 内置模块。需要 Node 18+（自带 fetch）。
+ */
+
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+
+const {
+  SYSTEM_PROMPT,
+  buildUserPrompt,
+  normalize,
+  extractJson
+} = require('./prompt');
+const { publicList } = require('./samples');
+const { fallbackResult, GENERIC } = require('./mock');
+const zhihuSources = require('./zhihu-sources');
+
+// ── 读取 .env（仅本地开发；部署后环境变量由平台注入）──────
+(function loadEnv() {
+  // 生产环境不读 .env：CloudBase 等平台通过环境变量注入，
+  // 同时避免误把本地 .env 打进镜像后被加载。
+  if (process.env.NODE_ENV === 'production') return;
+
+  const file = path.join(__dirname, '..', '.env');
+  if (!fs.existsSync(file)) return;
+  for (const line of fs.readFileSync(file, 'utf8').split(/\r?\n/)) {
+    const m = line.match(/^\s*([A-Z_][A-Z0-9_]*)\s*=\s*(.*)\s*$/i);
+    if (!m) continue;
+    const key = m[1];
+    let val = m[2].replace(/^["']|["']$/g, '');
+    if (process.env[key] === undefined) process.env[key] = val;
+  }
+})();
+
+const PORT = Number(process.env.PORT) || 3000;
+// 部署到云平台（容器）时必须监听 0.0.0.0，否则平台健康检查连不进来。
+// 本地运行时用 127.0.0.1 即可，但 0.0.0.0 在本地同样可用，统一用后者更省心。
+const HOST = process.env.HOST || '0.0.0.0';
+const MAX_INPUT_CHARS = Number(process.env.MAX_INPUT_CHARS) || 3000;
+const RATE_LIMIT_PER_MIN = Number(process.env.RATE_LIMIT_PER_MIN) || 5;
+const DAILY_TOTAL_LIMIT = Number(process.env.DAILY_TOTAL_LIMIT) || 500;
+
+const API_KEY = process.env.DEEPSEEK_API_KEY || '';
+const BASE_URL = process.env.DEEPSEEK_BASE_URL || 'https://api.deepseek.com';
+// 当前模型名为 deepseek-flash（对应 DeepSeek-V4.1-Flash）。
+// 旧名 deepseek-chat / deepseek-reasoner 已于 2026-07-24 停用，调用会直接报模型不存在。
+const MODEL = process.env.DEEPSEEK_MODEL || 'deepseek-flash';
+
+const PUBLIC_DIR = path.join(__dirname, '..', 'public');
+
+// ── 保护：按 IP 限频 + 全站每日总量熔断 ───────────────────
+const ipHits = new Map();
+let dailyCount = 0;
+let dailyStamp = new Date().toDateString();
+
+function overIpLimit(ip) {
+  const now = Date.now();
+  const arr = (ipHits.get(ip) || []).filter((t) => now - t < 60_000);
+  if (arr.length >= RATE_LIMIT_PER_MIN) {
+    ipHits.set(ip, arr);
+    return true;
+  }
+  arr.push(now);
+  ipHits.set(ip, arr);
+  return false;
+}
+
+function overDailyLimit() {
+  const today = new Date().toDateString();
+  if (today !== dailyStamp) {
+    dailyStamp = today;
+    dailyCount = 0;
+  }
+  return dailyCount >= DAILY_TOTAL_LIMIT;
+}
+
+// ── 工具 ──────────────────────────────────────────────────
+function sendJson(res, code, obj) {
+  const body = JSON.stringify(obj);
+  res.writeHead(code, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff'
+  });
+  res.end(body);
+}
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.json': 'application/json; charset=utf-8'
+};
+
+function serveStatic(req, res) {
+  let rel = decodeURIComponent((req.url || '/').split('?')[0]);
+  if (rel === '/' || rel === '') rel = '/index.html';
+  const target = path.join(PUBLIC_DIR, path.normalize(rel).replace(/^([/\\])+/, ''));
+  if (!target.startsWith(PUBLIC_DIR) || !fs.existsSync(target) || !fs.statSync(target).isFile()) {
+    res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+    res.end('Not Found');
+    return;
+  }
+  res.writeHead(200, { 'Content-Type': MIME[path.extname(target)] || 'application/octet-stream' });
+  fs.createReadStream(target).pipe(res);
+}
+
+function readBody(req, limitBytes = 200_000) {
+  return new Promise((resolve, reject) => {
+    let size = 0;
+    const chunks = [];
+    req.on('data', (c) => {
+      size += c.length;
+      if (size > limitBytes) {
+        reject(new Error('body too large'));
+        req.destroy();
+        return;
+      }
+      chunks.push(c);
+    });
+    req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
+    req.on('error', reject);
+  });
+}
+
+// ── 调用模型 ──────────────────────────────────────────────
+async function callModel(text) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 45_000);
+  try {
+    const resp = await fetch(`${BASE_URL}/chat/completions`, {
+      method: 'POST',
+      signal: ctrl.signal,
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${API_KEY}`
+      },
+      body: JSON.stringify({
+        model: MODEL,
+        // V4 系列默认开启思考模式，而思考模式下 temperature 不生效，
+        // 且会先输出一段推理内容（在 reasoning_content 字段），拖慢响应。
+        // 本产品只需要一次稳定的结构化判定，不需要多步推理，因此显式关闭。
+        thinking: { type: 'disabled' },
+        temperature: 0.2,
+        response_format: { type: 'json_object' },
+        messages: [
+          { role: 'system', content: SYSTEM_PROMPT },
+          { role: 'user', content: buildUserPrompt(text) }
+        ]
+      })
+    });
+    if (!resp.ok) throw new Error(`upstream ${resp.status}`);
+    const data = await resp.json();
+    const content = data && data.choices && data.choices[0] && data.choices[0].message
+      ? data.choices[0].message.content
+      : '';
+    const parsed = extractJson(content);
+    if (!parsed) throw new Error('unparsable');
+    return normalize(parsed);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// ── /api/analyze ──────────────────────────────────────────
+async function handleAnalyze(req, res) {
+  if (req.method !== 'POST') {
+    return sendJson(res, 405, { ok: false, message: '请求方式不支持' });
+  }
+
+  const ip =
+    (req.headers['x-forwarded-for'] || '').split(',')[0].trim() ||
+    req.socket.remoteAddress ||
+    'unknown';
+
+  if (overDailyLimit()) {
+    return sendJson(res, 429, { ok: false, message: '今日体验名额已用完，明天再来看看。' });
+  }
+  if (overIpLimit(ip)) {
+    return sendJson(res, 429, { ok: false, message: '慢一点，稍等一会儿再试。' });
+  }
+
+  let text = '';
+  let sampleId = '';
+  try {
+    const raw = await readBody(req);
+    const body = JSON.parse(raw || '{}');
+    text = (body.text || '').toString();
+    // sampleId 只接受已登记的固定样本标识，其余一律视为用户自行输入
+    sampleId = typeof body.sampleId === 'string' ? body.sampleId : '';
+  } catch (_) {
+    return sendJson(res, 400, { ok: false, message: '请求格式不正确' });
+  }
+
+  text = text.trim();
+  if (!text) {
+    return sendJson(res, 400, { ok: false, message: '先贴一段文字再点分析。' });
+  }
+  if (text.length > MAX_INPUT_CHARS) {
+    return sendJson(res, 400, {
+      ok: false,
+      message: `一次最多分析 ${MAX_INPUT_CHARS} 字，当前 ${text.length} 字。`
+    });
+  }
+
+  // 对照讨论只绑定固定样本，用户自行输入不展示，避免话题错配
+  const related = zhihuSources.forSample(sampleId);
+
+  // 未配置 Key：走预置结果，保证本地与演示链路完整
+  if (!API_KEY) {
+    return sendJson(res, 200, {
+      ok: true,
+      fallback: true,
+      fallbackReason: 'no_key',
+      result: fallbackResult(text),
+      related
+    });
+  }
+
+  dailyCount += 1;
+  try {
+    const result = await callModel(text);
+    return sendJson(res, 200, { ok: true, fallback: false, result, related });
+  } catch (err) {
+    // 不透传第三方错误详情，只在服务端留一行简短记录，不记用户正文
+    console.error('[analyze] failed:', err && err.message);
+    return sendJson(res, 200, {
+      ok: true,
+      fallback: true,
+      fallbackReason: 'upstream_error',
+      result: fallbackResult(text),
+      related
+    });
+  }
+}
+
+// ── 启动 ──────────────────────────────────────────────────
+const server = http.createServer((req, res) => {
+  const url = (req.url || '').split('?')[0];
+  if (url === '/api/analyze') return handleAnalyze(req, res);
+  if (url === '/api/samples') return sendJson(res, 200, { ok: true, samples: publicList() });
+  if (url === '/api/health') {
+    return sendJson(res, 200, { ok: true, keyConfigured: Boolean(API_KEY), model: MODEL });
+  }
+  return serveStatic(req, res);
+});
+
+server.on('error', (err) => {
+  if (err && err.code === 'EADDRINUSE') {
+    console.error(`端口 ${PORT} 已被占用。`);
+    console.error(`换一个端口再试，例如：  PORT=<换一个四位数端口> node server/index.js`);
+    process.exit(1);
+  }
+  throw err;
+});
+
+server.listen(PORT, HOST, () => {
+  console.log(`信息守门员已启动：http://${HOST === '0.0.0.0' ? '127.0.0.1' : HOST}:${PORT}`);
+  console.log(API_KEY ? '模型 Key：已配置' : '模型 Key：未配置（将返回预置样例结果）');
+});

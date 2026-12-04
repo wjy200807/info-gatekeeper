@@ -1,0 +1,24 @@
+# 构建镜像时排除这些内容
+.git
+.gitignore
+node_modules
+npm-debug.log*
+
+# 本地环境变量绝不能进镜像
+.env
+.env.local
+.env.*.local
+
+# 文档与开发期临时文件
+README.md
+产品说明计划书.md
+部署说明.md
+*.md
+.playwright-mcp
+gatekeeper-result.png
+.DS_Store
+Thumbs.db
+
+# 检索采集过程的中间文件（只保留 zhihu-sources.json）
+data/_raw_*.json
+data/_clean.json
