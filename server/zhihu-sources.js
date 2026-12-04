@@ -39,9 +39,9 @@ function load() {
  * 只有这里显式登记过的样本才会展示对照区。
  */
 const SAMPLE_TOPIC = {
-  solid: 'pay',    // 租房押金维权
-  promo: 'yimei'   // 医美项目讨论
-  // emotional: 待样本确定后，采集对应话题再登记
+  solid: 'pay',       // 租房押金维权
+  promo: 'yimei',     // 医美项目讨论
+  emotional: 'rumor'  // 养生谣言识别与辟谣
 };
 
 /**

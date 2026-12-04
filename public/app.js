@@ -32,11 +32,11 @@ const STATE_TEXT = {
   unknown: '无法判断'
 };
 
-// 看山在不同结果下的表情
+// 看山在不同结果下的表情。四种状态各用一个动作，便于一眼区分。
 const STATE_GIF = {
   ok: './kanshan/greet.gif',
   warn: './kanshan/idle.gif',
-  alert: './kanshan/idle.gif',
+  alert: './kanshan/working.gif',
   unknown: './kanshan/sleep.gif'
 };
 

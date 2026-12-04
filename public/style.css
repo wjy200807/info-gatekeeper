@@ -18,6 +18,13 @@
 
 * { box-sizing: border-box; }
 
+/* 统一修复：HTML 的 hidden 属性会被 .waiting { display: flex } 这类
+   类选择器覆盖，导致「隐藏了却仍然显示」。这条规则必须放在所有
+   display 声明之前生效，因此用 !important 保证优先级。 */
+[hidden] {
+  display: none !important;
+}
+
 body {
   margin: 0;
   background: var(--bg);
