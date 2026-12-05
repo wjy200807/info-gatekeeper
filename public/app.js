@@ -34,10 +34,10 @@ const STATE_TEXT = {
 
 // 看山在不同结果下的表情。四种状态各用一个动作，便于一眼区分。
 const STATE_GIF = {
-  ok: './kanshan/greet.gif',
-  warn: './kanshan/idle.gif',
-  alert: './kanshan/working.gif',
-  unknown: './kanshan/sleep.gif'
+  ok: './kanshan/greet320.webp',
+  warn: './kanshan/idle320.webp',
+  alert: './kanshan/computer320.webp',
+  unknown: './kanshan/sleep320.webp'
 };
 
 const WAITING_LINES = [
@@ -115,15 +115,24 @@ function stopWaiting() {
   show(el.waiting, false);
 }
 
+let errorTimer = null;
+
 function showError(msg) {
   stopWaiting();
   el.errorText.textContent = msg;
   show(el.error, true);
+  clearTimeout(errorTimer);
+  errorTimer = setTimeout(() => show(el.error, false), 6000);
 }
 
-function render(result, fallback, related) {
+function render(result, fallback, related, fallbackReason) {
   stopWaiting();
   show(el.fallbackNote, Boolean(fallback));
+  if (fallback) {
+    el.fallbackNote.textContent = fallbackReason === 'no_key'
+      ? '开发环境没有配置模型 Key，下面是一张预置的样例结果，不是本次实时分析。'
+      : '网络打盹了，下面是预先准备的样例结果，不是本次实时分析。';
+  }
 
   const state = result.state || 'unknown';
   el.stateBadge.className = `state-badge ${state}`;
@@ -233,7 +242,7 @@ async function analyze() {
       showError(data.message || '分析失败，请稍后重试。');
       return;
     }
-    render(data.result, data.fallback, data.related);
+    render(data.result, data.fallback, data.related, data.fallbackReason);
   } catch (err) {
     if (err && err.name === 'AbortError') {
       showError('分析超时了，请稍后重试。');
@@ -255,3 +264,31 @@ el.input.addEventListener('keydown', (e) => {
 
 updateCounter();
 loadSamples();
+
+// ── 标签页切换 ────────────────────────────────────────
+// 三个工具在同一个页面里切换显示，不刷新、不跳转。
+// 切换到当前已经激活的标签时不做任何事，避免无谓的滚动。
+function initTabs() {
+  const tabs = Array.from(document.querySelectorAll('.tab'));
+  const panels = Array.from(document.querySelectorAll('.tab-panel'));
+  if (!tabs.length || !panels.length) return;
+
+  tabs.forEach((tab) => {
+    tab.addEventListener('click', () => {
+      const key = tab.dataset.tab;
+      if (tab.classList.contains('active')) return;
+
+      tabs.forEach((t) => {
+        const on = t === tab;
+        t.classList.toggle('active', on);
+        t.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+      panels.forEach((p) => {
+        p.hidden = p.dataset.panel !== key;
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  });
+}
+
+initTabs();

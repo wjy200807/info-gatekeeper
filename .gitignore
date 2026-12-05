@@ -23,3 +23,6 @@ build/
 # 知乎检索采集过程中的中间文件（保留 zhihu-sources.json 即可）
 data/_raw_*.json
 data/_clean.json
+
+# 看山素材中间产物：GIF 原图只留本地，页面实际使用的是同尺寸更小的 WebP
+public/kanshan/*320.gif
