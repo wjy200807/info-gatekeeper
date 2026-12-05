@@ -15,24 +15,31 @@
       <span class="brand-mark">守</span>
       <span class="brand-name">知乎信息工具箱</span>
     </a>
-    <span class="brand-sub">AI × 知识与探索</span>
+    <div class="brand-right">
+      <span class="brand-sub">AI × 知识与探索</span>
+      <button id="records-open" class="records-open" type="button" hidden>我的记录</button>
+      <span id="auth-slot" class="auth-slot"></span>
+    </div>
+  </div>
+  <div id="auth-error" class="auth-notice is-error" hidden></div>
+  <div id="auth-mock-tip" class="auth-notice is-tip" hidden>
+    当前是演示登录（未配置知乎 OAuth 凭证），登录态与记录功能可用，但不会真的跳转知乎授权页。
   </div>
 </header>
 
 <section class="hero hero-tools">
   <div class="wrap">
-    <h1>三件顺手的家伙</h1>
+    <h1>两件顺手的家伙</h1>
     <p class="tagline">从读到写，只做一件事：让信息更可信。</p>
-    <p class="sub">各管一段：读之前、读之中、写之后。</p>
+    <p class="sub">各管一段：读之前、读之中。</p>
   </div>
 </section>
 
 <main class="wrap">
 
   <div class="tool-stats">
-    <span><b>3</b> 件工具</span>
+    <span><b>2</b> 件工具</span>
     <span><b>2</b> 件在线可用</span>
-    <span class="stat-note">剩下一件正在打磨</span>
   </div>
 
   <div class="tool-grid">
@@ -63,19 +70,6 @@
       </div>
     </a>
 
-    <div class="tool-card is-soon">
-      <div class="tool-thumb thumb-c">
-        <span class="thumb-glyph">检</span>
-        <span class="thumb-meta">写之后</span>
-      </div>
-      <div class="tool-body">
-        <span class="tool-tag tag-soon">即将上线</span>
-        <h3>发帖前体检</h3>
-        <p>写好的稿子别急着发，先让它过一遍：哪些话站不住脚、哪里容易被挑刺、有没有该补一句的地方。</p>
-        <span class="tool-open">12 月 6 日上线</span>
-      </div>
-    </div>
-
   </div>
 
 </main>
@@ -83,8 +77,8 @@
 <footer class="wrap foot">
   <h3>关于这个小工具箱</h3>
   <dl>
-    <dt>为什么是这三件</dt>
-    <dd>读之前先判断值不值得读，读的时候看看别人怎么说，写完之后再过一遍自己的话——一条阅读到表达的完整链路。</dd>
+    <dt>为什么是这两件</dt>
+    <dd>读之前先判断值不值得读，读的时候看看别人怎么说——把「一条长文该不该信」和「一件事大家怎么看」两件事说清楚，就是这个小工具箱的全部野心。</dd>
 
     <dt>隐私</dt>
     <dd>提交的内容只用于本次分析，服务端不保存原文。模型密钥只存放在服务端，页面代码里没有密钥。</dd>
@@ -106,5 +100,19 @@
   </p>
 </footer>
 
+<div id="records-modal" class="records-modal" hidden>
+  <div class="records-panel">
+    <div class="records-head">
+      <h3>我的记录</h3>
+      <button id="records-close" class="records-close" type="button" aria-label="关闭">×</button>
+    </div>
+    <div id="records-list" class="records-body"></div>
+    <div class="records-foot">
+      <button id="records-more" class="records-more" type="button" hidden>加载更多</button>
+    </div>
+  </div>
+</div>
+
+<script src="./auth.js"></script>
 </body>
 </html>

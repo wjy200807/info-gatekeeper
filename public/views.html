@@ -52,16 +52,17 @@
         <span class="vs-val" id="dispute"></span>
       </div>
       <div class="vs-row">
-        <span class="vs-key">大家都同意</span>
+        <span class="vs-key" id="consensus-key">本次几条回答中共同提到</span>
         <span class="vs-val" id="consensus"></span>
       </div>
     </div>
 
     <div class="vs-missing" id="missing-box">
-      <span class="vs-key">几乎没人提</span>
+      <span class="vs-key" id="missing-key">本次选用的回答中，没有一条提到</span>
       <p id="missing"></p>
     </div>
 
+    <p class="vs-note">以上是对知乎公开观点的整理，不构成法律、医疗或投资建议。</p>
     <p class="vs-foot" id="foot"></p>
   </section>
 
@@ -74,7 +75,7 @@
   <section class="about">
     <h3>这个工具在做什么</h3>
     <p>把同一个问题下几个人的回答放在一起，按「他们主张什么」归类，而不是按谁说得漂亮排序。</p>
-    <p>「争的是什么」和「几乎没人提」是这个工具最值钱的两行：前者帮你看清分歧点，后者提醒你这批回答的共同盲区。</p>
+    <p>「争的是什么」和「这几条回答里没有提到的东西」是最值钱的两行：前者帮你看清分歧点，后者提醒你这批回答的共同盲区。</p>
     <h3>数据从哪来</h3>
     <p>话题下的回答来自知乎开放平台「知乎搜索」接口，针对三个固定话题预先采集，不是实时检索。每条说法都挂了原回答的标题、作者与出处，可以点回去看全文。</p>
     <h3>它会错</h3>
@@ -97,8 +98,10 @@
     camps: document.getElementById('camps'),
     dispute: document.getElementById('dispute'),
     consensus: document.getElementById('consensus'),
+    consensusKey: document.getElementById('consensus-key'),
     missingBox: document.getElementById('missing-box'),
     missing: document.getElementById('missing'),
+    missingKey: document.getElementById('missing-key'),
     foot: document.getElementById('foot'),
     loadingSub: document.getElementById('loading-sub')
   };
@@ -196,9 +199,19 @@
     });
 
     els.dispute.textContent = data.dispute || '这批回答没有明显分歧。';
+
+    // 措辞收窄：只代表本次选用的几条回答，不代表整个知乎
+    var n = (sources && sources.length) || (data.sourceCount || 0) || 0;
+    els.consensusKey.textContent = n
+      ? '本次 ' + n + ' 条回答中共同提到'
+      : '本次选用的这几条回答中共同提到';
+    els.missingKey.textContent = n
+      ? '本次选用的 ' + n + ' 条回答中，没有一条提到'
+      : '本次选用的这几条回答中，没有一条提到';
+
     els.consensus.textContent = (data.consensus && data.consensus.length)
       ? data.consensus.join('；')
-      : '没有总结出共识。';
+      : '这几条回答没有共同提到的东西。';
 
     if (data.missing) {
       els.missing.textContent = data.missing;
