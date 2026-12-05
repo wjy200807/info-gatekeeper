@@ -22,6 +22,7 @@ const {
 const { publicList } = require('./samples');
 const { fallbackResult, GENERIC } = require('./mock');
 const zhihuSources = require('./zhihu-sources');
+const views = require('./views');
 
 // ── 读取 .env（仅本地开发；部署后环境变量由平台注入）──────
 (function loadEnv() {
@@ -134,7 +135,7 @@ function readBody(req, limitBytes = 200_000) {
 }
 
 // ── 调用模型 ──────────────────────────────────────────────
-async function callModel(text) {
+async function callModelRaw(systemPrompt, userPrompt) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 45_000);
   try {
@@ -154,8 +155,8 @@ async function callModel(text) {
         temperature: 0.2,
         response_format: { type: 'json_object' },
         messages: [
-          { role: 'system', content: SYSTEM_PROMPT },
-          { role: 'user', content: buildUserPrompt(text) }
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: userPrompt }
         ]
       })
     });
@@ -166,10 +167,15 @@ async function callModel(text) {
       : '';
     const parsed = extractJson(content);
     if (!parsed) throw new Error('unparsable');
-    return normalize(parsed);
+    return parsed;
   } finally {
     clearTimeout(timer);
   }
+}
+
+async function callModel(text) {
+  const parsed = await callModelRaw(SYSTEM_PROMPT, buildUserPrompt(text));
+  return normalize(parsed);
 }
 
 // ── /api/analyze ──────────────────────────────────────────
@@ -244,10 +250,98 @@ async function handleAnalyze(req, res) {
   }
 }
 
+// ── /api/views：同一件事，谁在怎么说 ──────────────────────
+async function handleViews(req, res) {
+  if (req.method !== 'POST') {
+    return sendJson(res, 405, { ok: false, message: '请求方式不支持' });
+  }
+
+  let topicId = '';
+  try {
+    const raw = await readBody(req);
+    topicId = (JSON.parse(raw || '{}').topicId || '').toString();
+  } catch (_) {
+    return sendJson(res, 400, { ok: false, message: '请求格式不正确' });
+  }
+
+  const answers = zhihuSources.answersFor(topicId);
+  const topic = zhihuSources.TOPICS[topicId];
+  if (!answers || !answers.length || !topic) {
+    return sendJson(res, 404, { ok: false, message: '这个话题还没有可对照的回答。' });
+  }
+
+  const ip =
+    (req.headers['x-forwarded-for'] || '').split(',')[0].trim() ||
+    req.socket.remoteAddress ||
+    'unknown';
+
+  if (overDailyLimit()) {
+    return sendJson(res, 429, { ok: false, message: '今日体验名额已用完，明天再来看看。' });
+  }
+  if (overIpLimit(ip)) {
+    return sendJson(res, 429, { ok: false, message: '慢一点，稍等一会儿再试。' });
+  }
+
+  const catalog = zhihuSources.topics();
+  const sources = answers.map((a) => ({
+    title: a.title,
+    author: a.author,
+    authorBadge: a.authorBadge || '',
+    votes: a.votes || 0,
+    url: a.url || ''
+  }));
+
+  if (!API_KEY) {
+    return sendJson(res, 200, {
+      ok: true,
+      fallback: true,
+      fallbackReason: 'no_key',
+      topic,
+      catalog,
+      sources,
+      data: null
+    });
+  }
+
+  dailyCount += 1;
+  try {
+    const raw = await callModelRaw(
+      views.SYSTEM_PROMPT,
+      views.buildUserPrompt(topic.question, answers)
+    );
+    const data = views.normalize(raw, answers);
+    if (!data) throw new Error('empty');
+    return sendJson(res, 200, {
+      ok: true,
+      fallback: false,
+      topic,
+      catalog,
+      sources,
+      data
+    });
+  } catch (err) {
+    console.error('[views] failed:', err && err.message);
+    return sendJson(res, 200, {
+      ok: true,
+      fallback: true,
+      fallbackReason: 'upstream_error',
+      topic,
+      catalog,
+      sources,
+      data: null,
+      message: '这一次没整理出来，稍后再试。'
+    });
+  }
+}
+
 // ── 启动 ──────────────────────────────────────────────────
 const server = http.createServer((req, res) => {
   const url = (req.url || '').split('?')[0];
   if (url === '/api/analyze') return handleAnalyze(req, res);
+  if (url === '/api/views') return handleViews(req, res);
+  if (url === '/api/views/topics') {
+    return sendJson(res, 200, { ok: true, topics: zhihuSources.topics() });
+  }
   if (url === '/api/samples') return sendJson(res, 200, { ok: true, samples: publicList() });
   if (url === '/api/health') {
     return sendJson(res, 200, { ok: true, keyConfigured: Boolean(API_KEY), model: MODEL });

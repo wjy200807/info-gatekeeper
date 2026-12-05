@@ -31,8 +31,8 @@
 
   <div class="tool-stats">
     <span><b>3</b> 件工具</span>
-    <span><b>1</b> 件在线可用</span>
-    <span class="stat-note">其余两件正在打磨</span>
+    <span><b>2</b> 件在线可用</span>
+    <span class="stat-note">剩下一件正在打磨</span>
   </div>
 
   <div class="tool-grid">
@@ -50,18 +50,18 @@
       </div>
     </a>
 
-    <div class="tool-card is-soon">
+    <a class="tool-card" href="./views.html">
       <div class="tool-thumb thumb-b">
         <span class="thumb-glyph">辩</span>
         <span class="thumb-meta">读之中</span>
       </div>
       <div class="tool-body">
-        <span class="tool-tag tag-soon">即将上线</span>
+        <span class="tool-tag tag-live">在线工具</span>
         <h3>同一件事，谁在怎么说</h3>
-        <p>输入一个热门话题，把主要的几种立场摊开给你看：各自在说什么、争的到底是哪一点。</p>
-        <span class="tool-open">12 月 6 日上线</span>
+        <p>同一件事，知乎上的人各说各的。把这个话题下几个人的回答摊开，看谁在说什么、争的到底是哪一点。</p>
+        <span class="tool-open">打开工具 →</span>
       </div>
-    </div>
+    </a>
 
     <div class="tool-card is-soon">
       <div class="tool-thumb thumb-c">
@@ -91,8 +91,12 @@
 
     <dt>素材来源</dt>
     <dd>知乎官方 IP「刘看山」动态素材来自赛事官方素材包（<code>kanshan_material.zip</code>），
-      按赛事规范仅在本比赛期间使用，不作商用。所用文件：<code>idle</code>、<code>working</code>、
-      <code>greet</code>、<code>sleep</code> 四个动态图，为减小体积已统一压缩至 180×180 并抽帧。</dd>
+      按赛事规范仅在本比赛期间使用，不作商用。所用文件：<code>idle</code>、<code>greet</code>、
+      <code>computer</code>、<code>sleep</code> 四个 320×320 动态图，统一转为 WebP 以减小体积。</dd>
+
+    <dt>数据来源</dt>
+    <dd>「同一件事，谁在怎么说」的回答来自知乎开放平台「知乎搜索」接口，针对三个固定话题预先采集，
+      非实时检索；每条说法都标了原回答的标题、作者与出处。</dd>
 
     <dt>技术栈</dt>
     <dd>原生 HTML / CSS / JavaScript，Node.js 内置模块实现的最小服务端，无第三方运行时依赖。</dd>

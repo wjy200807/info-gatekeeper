@@ -695,3 +695,237 @@ a.tool-card:hover {
   .cover-fox { width: 148px; height: 148px; }
   .cover-box { width: 164px; height: 144px; }
 }
+
+/* ── 工具页通用（守门员之外的子页面） ─────── */
+/* 子页面用 .hidden 类控制显隐，这里补一条，
+   避免依赖 [hidden] 属性造成两套写法混用。 */
+.hidden { display: none !important; }
+
+.tool-page { background: var(--bg); }
+
+.tool-page .topbar-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 14px 20px;
+}
+
+.top-link {
+  font-size: 13px;
+  color: var(--ink-soft);
+  text-decoration: none;
+}
+
+.top-link:hover { color: var(--brand); }
+
+.tool-hero {
+  padding: 30px 0 10px;
+}
+
+.tool-hero h1 {
+  margin: 0 0 8px;
+  font-size: 28px;
+  letter-spacing: -.01em;
+}
+
+.tool-hero .lead {
+  margin: 0;
+  font-size: 15px;
+  color: var(--ink-soft);
+}
+
+/* ── 话题选择 ─────────────────────────── */
+.panel-label {
+  display: block;
+  font-size: 13px;
+  color: var(--ink-soft);
+  margin-bottom: 12px;
+}
+
+.topic-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.topic-chip {
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 8px 16px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all .15s ease;
+}
+
+.topic-chip:hover { border-color: #c9d3e0; }
+
+.topic-chip.active {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #fff;
+}
+
+.chip-placeholder {
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+/* ── 结果：几种说法 ───────────────────── */
+.vs-question {
+  margin: 0 0 18px;
+  font-size: 19px;
+  line-height: 1.5;
+}
+
+.camps {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.camp {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 14px 16px;
+  background: #fcfcfd;
+}
+
+.camp-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.camp-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--brand);
+  background: #eaf1fe;
+  border-radius: 6px;
+  padding: 3px 8px;
+  flex-shrink: 0;
+}
+
+.camp-claim {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.camp-points {
+  margin: 0 0 10px;
+  padding-left: 18px;
+  font-size: 14px;
+  color: var(--ink-soft);
+}
+
+.camp-points li { margin: 3px 0; }
+
+.camp-sources {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-top: 1px dashed var(--line);
+  padding-top: 10px;
+}
+
+.camp-src {
+  font-size: 12.5px;
+  color: var(--ink-soft);
+  text-decoration: none;
+  line-height: 1.5;
+}
+
+.camp-src:hover { color: var(--brand); text-decoration: underline; }
+
+/* ── 争议 / 共识 / 盲区 ───────────────── */
+.vs-rows {
+  margin-top: 18px;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.vs-row {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+}
+
+.vs-key {
+  flex-shrink: 0;
+  width: 76px;
+  font-size: 12.5px;
+  color: var(--ink-soft);
+}
+
+.vs-val {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.vs-missing {
+  margin-top: 14px;
+  background: var(--warn-bg);
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+
+.vs-missing .vs-key { color: var(--warn); }
+
+.vs-missing p {
+  margin: 4px 0 0;
+  font-size: 14px;
+}
+
+.vs-foot {
+  margin: 16px 0 0;
+  font-size: 12px;
+  color: #9aa1a8;
+}
+
+/* ── 兜底与说明 ───────────────────────── */
+.fallback-title { margin: 0 0 8px; font-size: 16px; }
+
+.fallback-text {
+  margin: 0 0 14px;
+  font-size: 14px;
+  color: var(--ink-soft);
+}
+
+.btn-ghost {
+  border: 1px solid var(--line);
+  background: var(--card);
+  border-radius: 8px;
+  padding: 8px 16px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.btn-ghost:hover { border-color: #c9d3e0; }
+
+.about {
+  margin: 30px 0 60px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+
+.about h3 {
+  margin: 18px 0 8px;
+  font-size: 14px;
+}
+
+.about p {
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+

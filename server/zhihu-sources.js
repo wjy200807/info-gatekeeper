@@ -64,4 +64,42 @@ function meta() {
   };
 }
 
-module.exports = { forSample, meta, SAMPLE_TOPIC };
+// ── 「同一件事，谁在怎么说」用的话题 ──────────────────────
+// 每个话题对应 data/zhihu-sources.json 里的一个分组，
+// 分组里是同一问题下不同人的真实回答。
+const TOPICS = {
+  pay: {
+    label: '房东不退押金',
+    question: '房东死活不退押金，到底该怎么办？'
+  },
+  yimei: {
+    label: '热玛吉值不值得做',
+    question: '热玛吉这类项目，到底值不值得做？'
+  },
+  rumor: {
+    label: '养生谣言怎么辨',
+    question: '家里转发的养生说法，怎么分辨真假？'
+  }
+};
+
+/** 列出有数据的可分析话题 */
+function topics() {
+  const data = load();
+  return Object.keys(TOPICS)
+    .filter((id) => Array.isArray(data[id]) && data[id].length)
+    .map((id) => ({
+      id,
+      label: TOPICS[id].label,
+      question: TOPICS[id].question,
+      count: data[id].length
+    }));
+}
+
+/** 取某个话题下的全部回答；话题不存在返回 null */
+function answersFor(topicId) {
+  if (!Object.prototype.hasOwnProperty.call(TOPICS, topicId)) return null;
+  const data = load();
+  return Array.isArray(data[topicId]) ? data[topicId] : null;
+}
+
+module.exports = { forSample, meta, SAMPLE_TOPIC, TOPICS, topics, answersFor };

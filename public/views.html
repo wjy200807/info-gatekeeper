@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>同一件事，谁在怎么说 · 知乎信息工具箱</title>
+<meta name="description" content="关于一件事，知乎上的人常常各说各的。把它们摊开，看谁在说什么、争的到底是哪一点。">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body class="tool-page">
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="./index.html">
+      <span class="brand-mark">守</span>
+      <span class="brand-name">知乎信息工具箱</span>
+    </a>
+    <a class="top-link" href="./tools.html">← 返回工具箱</a>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="tool-hero">
+    <h1>同一件事，谁在怎么说</h1>
+    <p class="lead">关于同一件事，知乎上的人常常各说各的。这里把它们摊开，看谁在说什么、争的到底是哪一点。</p>
+  </section>
+
+  <section class="card panel">
+    <label class="panel-label">选一件大家都在说的事</label>
+    <div class="topic-chips" id="topics">
+      <span class="chip-placeholder">正在读取话题…</span>
+    </div>
+  </section>
+
+  <section class="card loading hidden" id="loading">
+    <img class="kanshan" src="./kanshan/computer320.webp" alt="看山正在整理" width="96" height="96">
+    <div>
+      <p class="loading-title">正在把几种说法摆开…</p>
+      <p class="loading-sub" id="loading-sub">先读完这几条回答，再看它们到底在争什么。</p>
+    </div>
+  </section>
+
+  <section class="card result hidden" id="result">
+    <h2 class="vs-question" id="question"></h2>
+    <div class="camps" id="camps"></div>
+
+    <div class="vs-rows">
+      <div class="vs-row">
+        <span class="vs-key">争的是什么</span>
+        <span class="vs-val" id="dispute"></span>
+      </div>
+      <div class="vs-row">
+        <span class="vs-key">大家都同意</span>
+        <span class="vs-val" id="consensus"></span>
+      </div>
+    </div>
+
+    <div class="vs-missing" id="missing-box">
+      <span class="vs-key">几乎没人提</span>
+      <p id="missing"></p>
+    </div>
+
+    <p class="vs-foot" id="foot"></p>
+  </section>
+
+  <section class="card fallback hidden" id="fallback">
+    <h3 class="fallback-title" id="fallback-title">这一次没整理出来</h3>
+    <p class="fallback-text" id="fallback-text"></p>
+    <button class="btn-ghost" id="retry" type="button">再试一次</button>
+  </section>
+
+  <section class="about">
+    <h3>这个工具在做什么</h3>
+    <p>把同一个问题下几个人的回答放在一起，按「他们主张什么」归类，而不是按谁说得漂亮排序。</p>
+    <p>「争的是什么」和「几乎没人提」是这个工具最值钱的两行：前者帮你看清分歧点，后者提醒你这批回答的共同盲区。</p>
+    <h3>数据从哪来</h3>
+    <p>话题下的回答来自知乎开放平台「知乎搜索」接口，针对三个固定话题预先采集，不是实时检索。每条说法都挂了原回答的标题、作者与出处，可以点回去看全文。</p>
+    <h3>它会错</h3>
+    <p>归纳由模型完成，可能把两种相近的说法并成一种，也可能漏掉不显眼的观点。结论仅供参考，判断还得你自己做。</p>
+  </section>
+
+</main>
+
+<script>
+(function () {
+  var els = {
+    topics: document.getElementById('topics'),
+    loading: document.getElementById('loading'),
+    result: document.getElementById('result'),
+    fallback: document.getElementById('fallback'),
+    fallbackTitle: document.getElementById('fallback-title'),
+    fallbackText: document.getElementById('fallback-text'),
+    retry: document.getElementById('retry'),
+    question: document.getElementById('question'),
+    camps: document.getElementById('camps'),
+    dispute: document.getElementById('dispute'),
+    consensus: document.getElementById('consensus'),
+    missingBox: document.getElementById('missing-box'),
+    missing: document.getElementById('missing'),
+    foot: document.getElementById('foot'),
+    loadingSub: document.getElementById('loading-sub')
+  };
+
+  var TOPICS = [];
+  var current = null;
+  var busy = false;
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+
+  function show(node) { node.classList.remove('hidden'); }
+  function hide(node) { node.classList.add('hidden'); }
+
+  function selectChip(btn) {
+    Array.prototype.forEach.call(els.topics.children, function (c) {
+      if (c.classList) c.classList.remove('active');
+    });
+    if (btn && btn.classList) btn.classList.add('active');
+  }
+
+  function renderTopics(list) {
+    TOPICS = list || [];
+    els.topics.innerHTML = '';
+    if (!TOPICS.length) {
+      els.topics.appendChild(el('span', 'chip-placeholder', '暂时没有可对照的话题。'));
+      return;
+    }
+    TOPICS.forEach(function (t) {
+      var b = el('button', 'topic-chip');
+      b.type = 'button';
+      b.textContent = t.label;
+      b.title = t.question + '（' + t.count + ' 条回答）';
+      b.addEventListener('click', function () {
+        if (busy) return;
+        selectChip(b);
+        load(t);
+      });
+      els.topics.appendChild(b);
+    });
+    selectChip(els.topics.firstElementChild);
+  }
+
+  function clearPanels() {
+    hide(els.result);
+    hide(els.fallback);
+    hide(els.loading);
+  }
+
+  function renderSources(sources) {
+    var box = el('div', 'camp-sources');
+    if (!Array.isArray(sources) || !sources.length) {
+      box.appendChild(el('span', 'camp-src', '（这批回答没有标出处）'));
+      return box;
+    }
+    sources.forEach(function (s) {
+      var line = el('a', 'camp-src');
+      line.href = s.url || '#';
+      line.target = '_blank';
+      line.rel = 'noopener noreferrer';
+      var meta = [];
+      if (s.author) meta.push(s.author);
+      if (s.authorBadge) meta.push(s.authorBadge);
+      if (s.votes) meta.push(s.votes + ' 赞');
+      line.textContent = (s.title || '一条回答') + (meta.length ? ' · ' + meta.join(' · ') : '');
+      box.appendChild(line);
+    });
+    return box;
+  }
+
+  function render(data, sources) {
+    els.question.textContent = data.question || (current && current.question) || '';
+
+    els.camps.innerHTML = '';
+    data.camps.forEach(function (c) {
+      var card = el('div', 'camp');
+      var head = el('div', 'camp-head');
+      head.appendChild(el('span', 'camp-label', c.label));
+      head.appendChild(el('span', 'camp-claim', c.claim));
+      card.appendChild(head);
+
+      if (c.points && c.points.length) {
+        var ul = el('ul', 'camp-points');
+        c.points.forEach(function (p) { ul.appendChild(el('li', null, p)); });
+        card.appendChild(ul);
+      }
+
+      var picked = (c.sources || []).map(function (i) { return sources[i]; }).filter(Boolean);
+      card.appendChild(renderSources(picked));
+      els.camps.appendChild(card);
+    });
+
+    els.dispute.textContent = data.dispute || '这批回答没有明显分歧。';
+    els.consensus.textContent = (data.consensus && data.consensus.length)
+      ? data.consensus.join('；')
+      : '没有总结出共识。';
+
+    if (data.missing) {
+      els.missing.textContent = data.missing;
+      show(els.missingBox);
+    } else {
+      hide(els.missingBox);
+    }
+
+    els.foot.textContent = '以上归纳由模型完成，可能与你的理解不同；每条说法都挂了原回答出处，建议点开核一遍。';
+    show(els.result);
+  }
+
+  function showFallback(title, text) {
+    els.fallbackTitle.textContent = title;
+    els.fallbackText.textContent = text;
+    show(els.fallback);
+  }
+
+  function load(topic) {
+    busy = true;
+    current = topic;
+    clearPanels();
+    show(els.loading);
+    els.loadingSub.textContent = '正在读「' + topic.label + '」下的回答…';
+
+    fetch('./api/views', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ topicId: topic.id })
+    })
+      .then(function (r) { return r.json().catch(function () { return { ok: false, message: '返回格式不对' }; }); })
+      .then(function (res) {
+        hide(els.loading);
+        busy = false;
+        if (!res || !res.ok) {
+          showFallback('这次没读到数据', (res && res.message) || '稍后再试一次。');
+          return;
+        }
+        if (res.fallback || !res.data) {
+          if (res.fallbackReason === 'no_key') {
+            showFallback(
+              '开发环境没有配置模型 Key',
+              '这个工具依赖模型来做归纳，本地没有 Key 时暂时看不到结果。线上版本是配好的。'
+            );
+          } else {
+            showFallback('这一次没整理出来', res.message || '模型这次没有给出可用的归纳，稍后再试。');
+          }
+          return;
+        }
+        render(res.data, res.sources || []);
+      })
+      .catch(function () {
+        hide(els.loading);
+        busy = false;
+        showFallback('请求没有发出去', '检查一下网络，或者稍后再试。');
+      });
+  }
+
+  els.retry.addEventListener('click', function () {
+    if (current) load(current);
+  });
+
+  fetch('./api/views/topics')
+    .then(function (r) { return r.json(); })
+    .then(function (res) {
+      if (res && res.ok) renderTopics(res.topics);
+    })
+    .catch(function () {
+      els.topics.innerHTML = '';
+      els.topics.appendChild(el('span', 'chip-placeholder', '话题没加载出来，刷一下页面吧。'));
+    });
+})();
+</script>
+</body>
+</html>
