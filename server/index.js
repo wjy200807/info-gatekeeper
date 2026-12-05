@@ -22,6 +22,9 @@ const {
 const { publicList } = require('./samples');
 const { fallbackResult, GENERIC } = require('./mock');
 const zhihuSources = require('./zhihu-sources');
+const zhihuSearch = require('./zhihu-search');
+const auth = require('./auth');
+const oauth = require('./oauth');
 const views = require('./views');
 
 // ── 读取 .env（仅本地开发；部署后环境变量由平台注入）──────
@@ -256,18 +259,19 @@ async function handleViews(req, res) {
     return sendJson(res, 405, { ok: false, message: '请求方式不支持' });
   }
 
-  let topicId = '';
+  let body = {};
   try {
     const raw = await readBody(req);
-    topicId = (JSON.parse(raw || '{}').topicId || '').toString();
+    body = JSON.parse(raw || '{}') || {};
   } catch (_) {
     return sendJson(res, 400, { ok: false, message: '请求格式不正确' });
   }
 
-  const answers = zhihuSources.answersFor(topicId);
-  const topic = zhihuSources.TOPICS[topicId];
-  if (!answers || !answers.length || !topic) {
-    return sendJson(res, 404, { ok: false, message: '这个话题还没有可对照的回答。' });
+  const topicId = String(body.topicId || '').trim();
+  const customQuery = String(body.query || '').trim();
+
+  if (!topicId && !customQuery) {
+    return sendJson(res, 400, { ok: false, message: '请选一个话题，或者输入关键词。' });
   }
 
   const ip =
@@ -280,6 +284,45 @@ async function handleViews(req, res) {
   }
   if (overIpLimit(ip)) {
     return sendJson(res, 429, { ok: false, message: '慢一点，稍等一会儿再试。' });
+  }
+
+  let answers = null;
+  let topic = null;
+  let fromSearch = false;
+
+  if (topicId) {
+    answers = zhihuSources.answersFor(topicId);
+    topic = zhihuSources.TOPICS[topicId];
+    if (!answers || !answers.length || !topic) {
+      return sendJson(res, 404, { ok: false, message: '这个话题还没有可对照的回答。' });
+    }
+  } else {
+    const keyword = zhihuSearch.normalizeQuery(customQuery);
+    if (keyword.length < 2) {
+      return sendJson(res, 400, { ok: false, message: '关键词太短了，换个具体点的说法。' });
+    }
+    const found = await zhihuSearch.search(keyword, 6);
+    if (!found.ok) {
+      const hints = {
+        no_secret: '这个版本还没接上知乎搜索，先试试上面几个话题。',
+        empty_result: '这个词没搜到合适的回答，换个说法再试。',
+        empty_query: '换个具体点的关键词试试。',
+        network: '搜索超时了，稍后再试一次。'
+      };
+      return sendJson(res, 200, {
+        ok: true,
+        fallback: true,
+        fallbackReason: found.error,
+        topic: { label: keyword, question: keyword },
+        catalog: zhihuSources.topics(),
+        sources: [],
+        data: null,
+        message: hints[found.error] || '这次没搜到可对照的回答，换个词试试。'
+      });
+    }
+    answers = found.answers;
+    topic = { label: keyword, question: keyword };
+    fromSearch = true;
   }
 
   const catalog = zhihuSources.topics();
@@ -296,6 +339,7 @@ async function handleViews(req, res) {
       ok: true,
       fallback: true,
       fallbackReason: 'no_key',
+      search: fromSearch,
       topic,
       catalog,
       sources,
@@ -314,6 +358,7 @@ async function handleViews(req, res) {
     return sendJson(res, 200, {
       ok: true,
       fallback: false,
+      search: fromSearch,
       topic,
       catalog,
       sources,
@@ -325,6 +370,7 @@ async function handleViews(req, res) {
       ok: true,
       fallback: true,
       fallbackReason: 'upstream_error',
+      search: fromSearch,
       topic,
       catalog,
       sources,
@@ -332,6 +378,33 @@ async function handleViews(req, res) {
       message: '这一次没整理出来，稍后再试。'
     });
   }
+}
+
+// ── 登录路由分发：统一捕获异常，避免未处理的 Promise 崩掉进程 ──
+function runAuth(req, res, url) {
+  const parsed = new URL(req.url || '/', 'http://placeholder.local');
+  let p;
+  try {
+    if (url === '/api/auth/login') p = auth.handleLogin(req, res, parsed);
+    else if (url === '/api/auth/callback') p = auth.handleCallback(req, res, parsed);
+    else if (url === '/api/auth/logout') p = auth.handleLogout(req, res, parsed);
+    else if (url === '/api/auth/me') p = auth.handleMe(req, res, parsed);
+    else if (url === '/api/records') p = auth.handleRecords(req, res, parsed);
+    else if (url === '/api/records/delete') p = auth.handleRecordDelete(req, res, parsed);
+    else return sendJson(res, 404, { ok: false, message: '接口不存在' });
+  } catch (err) {
+    console.error('[auth] sync error:', err && err.message);
+    if (!res.headersSent) sendJson(res, 500, { ok: false, message: '服务器内部错误' });
+    return undefined;
+  }
+
+  if (p && typeof p.catch === 'function') {
+    p.catch((err) => {
+      console.error('[auth] async error:', err && err.message);
+      if (!res.headersSent) sendJson(res, 500, { ok: false, message: '服务器内部错误' });
+    });
+  }
+  return undefined;
 }
 
 // ── 启动 ──────────────────────────────────────────────────
@@ -344,8 +417,23 @@ const server = http.createServer((req, res) => {
   }
   if (url === '/api/samples') return sendJson(res, 200, { ok: true, samples: publicList() });
   if (url === '/api/health') {
-    return sendJson(res, 200, { ok: true, keyConfigured: Boolean(API_KEY), model: MODEL });
+    return sendJson(res, 200, {
+      ok: true,
+      keyConfigured: Boolean(API_KEY),
+      model: MODEL,
+      oauth: oauth.configSummary(),
+      sessions: require('./session').count()
+    });
   }
+
+  // ── 登录相关：仅在原路由之后追加，不影响已有接口 ──────────
+  if (url === '/api/auth/config') {
+    return sendJson(res, 200, { ok: true, ...oauth.configSummary() });
+  }
+  if (url.startsWith('/api/auth/') || url === '/api/records' || url === '/api/records/delete') {
+    return runAuth(req, res, url);
+  }
+
   return serveStatic(req, res);
 });
 

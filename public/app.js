@@ -243,6 +243,14 @@ async function analyze() {
       return;
     }
     render(data.result, data.fallback, data.related, data.fallbackReason);
+
+    // 登录状态下把这次结果存进「我的记录」；没登录就静默跳过，
+    // 不弹提示、不打断分析流程。保存失败也不影响结果展示。
+    if (window.IGAuth && window.IGAuth.loggedIn) {
+      window.IGAuth
+        .saveRecord({ text: text, result: data.result, fallback: data.fallback })
+        .catch(() => {});
+    }
   } catch (err) {
     if (err && err.name === 'AbortError') {
       showError('分析超时了，请稍后重试。');

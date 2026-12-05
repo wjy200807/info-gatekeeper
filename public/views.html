@@ -16,7 +16,15 @@
       <span class="brand-mark">守</span>
       <span class="brand-name">知乎信息工具箱</span>
     </a>
-    <a class="top-link" href="./tools.html">← 返回工具箱</a>
+    <div class="brand-right">
+      <a class="top-link" href="./tools.html">← 返回工具箱</a>
+      <button id="records-open" class="records-open" type="button" hidden>我的记录</button>
+      <span id="auth-slot" class="auth-slot"></span>
+    </div>
+  </div>
+  <div id="auth-error" class="auth-notice is-error" hidden></div>
+  <div id="auth-mock-tip" class="auth-notice is-tip" hidden>
+    当前是演示登录（未配置知乎 OAuth 凭证），登录态与记录功能可用，但不会真的跳转知乎授权页。
   </div>
 </header>
 
@@ -31,6 +39,16 @@
     <label class="panel-label">选一件大家都在说的事</label>
     <div class="topic-chips" id="topics">
       <span class="chip-placeholder">正在读取话题…</span>
+    </div>
+    <div class="topic-custom">
+      <input
+        id="topic-input"
+        type="text"
+        maxlength="40"
+        autocomplete="off"
+        placeholder="或者，输入任何话题，比如「考研二战值不值」"
+      >
+      <button class="topic-go" id="topic-go" type="button">查这个话题</button>
     </div>
   </section>
 
@@ -77,7 +95,7 @@
     <p>把同一个问题下几个人的回答放在一起，按「他们主张什么」归类，而不是按谁说得漂亮排序。</p>
     <p>「争的是什么」和「这几条回答里没有提到的东西」是最值钱的两行：前者帮你看清分歧点，后者提醒你这批回答的共同盲区。</p>
     <h3>数据从哪来</h3>
-    <p>话题下的回答来自知乎开放平台「知乎搜索」接口，针对三个固定话题预先采集，不是实时检索。每条说法都挂了原回答的标题、作者与出处，可以点回去看全文。</p>
+    <p>上面三个话题是预先采集的固定样本，方便你一眼看到效果。你在输入框里查的话题，会实时调用知乎开放平台「知乎搜索」接口取回前几条回答。每条说法都挂了原回答的标题、作者与出处，可以点回去看全文。</p>
     <h3>它会错</h3>
     <p>归纳由模型完成，可能把两种相近的说法并成一种，也可能漏掉不显眼的观点。结论仅供参考，判断还得你自己做。</p>
   </section>
@@ -103,7 +121,9 @@
     missing: document.getElementById('missing'),
     missingKey: document.getElementById('missing-key'),
     foot: document.getElementById('foot'),
-    loadingSub: document.getElementById('loading-sub')
+    loadingSub: document.getElementById('loading-sub'),
+    topicInput: document.getElementById('topic-input'),
+    topicGo: document.getElementById('topic-go')
   };
 
   var TOPICS = [];
@@ -177,7 +197,10 @@
   }
 
   function render(data, sources) {
-    els.question.textContent = data.question || (current && current.question) || '';
+    // 预设话题给的是完整问题；自由输入给的是关键词，包成「围绕「X」」更像人话
+    var q = (data.question || (current && current.question) || '').trim();
+    if (q && !/[?？]$/.test(q)) q = '围绕「' + q + '」';
+    els.question.textContent = q;
 
     els.camps.innerHTML = '';
     data.camps.forEach(function (c) {
@@ -270,8 +293,80 @@
       });
   }
 
+  // 自由输入：走知乎搜索，再交给模型归类
+  function loadQuery(raw) {
+    var q = String(raw || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+    if (!q) {
+      els.topicInput.focus();
+      return;
+    }
+    if (q.length < 2) {
+      showFallback('关键词太短了', '换个具体点的说法，比如「考研二战值不值」。');
+      return;
+    }
+    Array.prototype.forEach.call(els.topics.children, function (c) {
+      if (c.classList) c.classList.remove('active');
+    });
+    busy = true;
+    current = { label: q, question: q, query: q };
+    clearPanels();
+    show(els.loading);
+    els.loadingSub.textContent = '正在知乎搜「' + q + '」的回答…';
+
+    fetch('./api/views', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query: q })
+    })
+      .then(function (r) { return r.json().catch(function () { return { ok: false, message: '返回格式不对' }; }); })
+      .then(function (res) {
+        hide(els.loading);
+        busy = false;
+        if (!res || !res.ok) {
+          showFallback('这次没读到数据', (res && res.message) || '稍后再试一次。');
+          return;
+        }
+        if (res.fallback || !res.data) {
+          if (res.fallbackReason === 'no_key') {
+            showFallback(
+              '开发环境没有配置模型 Key',
+              '这个工具依赖模型来做归纳，本地没有 Key 时暂时看不到结果。线上版本是配好的。'
+            );
+          } else if (res.fallbackReason === 'no_secret') {
+            showFallback('还没接上知乎搜索', '这个版本还没配搜索凭证，先试试上面几个预设话题。');
+          } else if (res.fallbackReason === 'empty_result') {
+            showFallback('没搜到合适的回答', '换个说法再试一次，比如把话题说具体一点。');
+          } else {
+            showFallback('这一次没整理出来', res.message || '模型这次没有给出可用的归纳，稍后再试。');
+          }
+          return;
+        }
+        render(res.data, res.sources || []);
+      })
+      .catch(function () {
+        hide(els.loading);
+        busy = false;
+        showFallback('请求没有发出去', '检查一下网络，或者稍后再试。');
+      });
+  }
+
+  els.topicGo.addEventListener('click', function () {
+    if (busy) return;
+    loadQuery(els.topicInput.value);
+  });
+
+  els.topicInput.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      if (busy) return;
+      loadQuery(els.topicInput.value);
+    }
+  });
+
   els.retry.addEventListener('click', function () {
-    if (current) load(current);
+    if (!current) return;
+    if (current.query) loadQuery(current.query);
+    else load(current);
   });
 
   fetch('./api/views/topics')
@@ -285,5 +380,20 @@
     });
 })();
 </script>
+
+<div id="records-modal" class="records-modal" hidden>
+  <div class="records-panel">
+    <div class="records-head">
+      <h3>我的记录</h3>
+      <button id="records-close" class="records-close" type="button" aria-label="关闭">×</button>
+    </div>
+    <div id="records-list" class="records-body"></div>
+    <div class="records-foot">
+      <button id="records-more" class="records-more" type="button" hidden>加载更多</button>
+    </div>
+  </div>
+</div>
+
+<script src="./auth.js"></script>
 </body>
 </html>

@@ -15,7 +15,15 @@
       <span class="brand-mark">守</span>
       <span class="brand-name">知乎信息工具箱</span>
     </a>
-    <a class="brand-sub" href="./tools.html">← 返回工具箱</a>
+    <div class="brand-right">
+      <a class="brand-sub" href="./tools.html">← 返回工具箱</a>
+      <button id="records-open" class="records-open" type="button" hidden>我的记录</button>
+      <span id="auth-slot" class="auth-slot"></span>
+    </div>
+  </div>
+  <div id="auth-error" class="auth-notice is-error" hidden></div>
+  <div id="auth-mock-tip" class="auth-notice is-tip" hidden>
+    当前是演示登录（未配置知乎 OAuth 凭证），登录态与记录功能可用，但不会真的跳转知乎授权页。
   </div>
 </header>
 
@@ -131,6 +139,20 @@
   </p>
 </footer>
 
+<div id="records-modal" class="records-modal" hidden>
+  <div class="records-panel">
+    <div class="records-head">
+      <h3>我的记录</h3>
+      <button id="records-close" class="records-close" type="button" aria-label="关闭">×</button>
+    </div>
+    <div id="records-list" class="records-body"></div>
+    <div class="records-foot">
+      <button id="records-more" class="records-more" type="button" hidden>加载更多</button>
+    </div>
+  </div>
+</div>
+
 <script src="./app.js"></script>
+<script src="./auth.js"></script>
 </body>
 </html>

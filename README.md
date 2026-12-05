@@ -35,11 +35,15 @@ Key 在控制台「环境变量」中配置为 `DEEPSEEK_API_KEY`。
 ```
 info-gatekeeper/
 ├── server/
-│   ├── index.js           # 最小服务端：静态文件 + /api/analyze 接口
+│   ├── index.js           # 最小服务端：静态文件 + 各 /api 接口
 │   ├── prompt.js          # 提示词与输出结构定义（产品的核心）
 │   ├── samples.js         # 三个固定演示样本
 │   ├── mock.js            # 未接 Key 时的预置结果 / 线上失败兜底
-│   └── zhihu-sources.js   # 知乎开放能力预存数据读取
+│   ├── zhihu-sources.js   # 知乎开放能力预存数据读取
+│   ├── auth.js            # 知乎登录路由：发起 / 回调 / 退出 / 记录
+│   ├── oauth.js           # 知乎 OAuth 客户端（含 mock 模式）
+│   ├── session.js         # 签名 Cookie 会话，Token 只留服务端
+│   └── records.js         # 「我的记录」内存存储
 ├── data/
 │   └── zhihu-sources.json # 知乎搜索预存结果（运行时不再消耗接口额度）
 ├── public/
@@ -80,7 +84,48 @@ info-gatekeeper/
 zhihu-cli search zhihu --query "<话题>" --count 5
 ```
 
-OAuth 未接入，原因见计划书第四节。
+## 知乎账号登录（OAuth）
+
+登录是**附加能力**：不登录时所有分析功能照常可用，登录后多一项「我的记录」。
+
+### 接口
+
+| 路由 | 方法 | 说明 |
+|---|---|---|
+| `/api/auth/login` | GET | 生成 state，跳转知乎授权页 |
+| `/api/auth/callback` | GET | 接收 `authorization_code`，换 token，建会话 |
+| `/api/auth/logout` | POST | 销毁会话 |
+| `/api/auth/me` | GET | 当前登录态（不返回 token） |
+| `/api/auth/config` | GET | 配置自检，只返回布尔值 |
+| `/api/records` | GET/POST | 我的记录：读列表 / 写一条 |
+| `/api/records/delete` | POST | 删除一条 |
+
+### 凭证获取
+
+项目广场 → **先【发布】项目** → 再【编辑项目】→「查看分配的三方应用的 App ID 和 Key」。
+凭证在项目发布后才可见，不是付费项。
+
+### 回调地址
+
+必须与赛事页面登记值**逐字符一致**，包括协议、域名、端口、路径和尾部斜杠。
+当前登记值写在 `.env.example` 里；本地调试与线上地址需分别登记。
+
+### 演示登录（mock）
+
+未配置 `ZHIHU_OAUTH_APP_ID` / `APP_KEY` / `REDIRECT_URI` 时自动启用：
+跳过真实授权页，直接建立一个演示会话，用于验证登录态、记录读写与退出。
+页面顶部会显示明确提示，不会伪装成真实登录。配齐凭证后自动关闭。
+
+### 已知限制
+
+- **会话存进程内存**：云托管重启或重新发布后，所有用户需重新登录。
+- **「我的记录」同样是内存存储**：重启即清空，且只存 80 字摘要，不存原文全文。
+  这与「服务端不保存原文」的承诺一致，但也意味着它不是可靠的长期存储。
+- **`state` 校验不完整**：知乎授权回调实测不一定回传 `state`。当前策略是
+  「回传了就必须对上，没回传则放过」，**不构成完整的登录 CSRF 防护**，
+  上线前需平台确认是否支持 `state`。
+- **无 token 刷新**：资料未定义 refresh token 协议，过期后需用户重新授权。
+- 多实例横向扩容需改为 Redis 等共享会话存储，当前实现不支持。
 
 ## 安全约定
 
@@ -89,6 +134,13 @@ OAuth 未接入，原因见计划书第四节。
 - 服务端固定提示词、模型与接口地址，前端无法修改。
 - 不记录用户提交的正文。
 - 对外只返回统一错误文案，不透传第三方错误详情。
+- **OAuth access token 与 Access Secret 只留在服务端**，浏览器 Cookie 里
+  只有「随机会话 ID + 昵称 + 头像 + HMAC 签名」。
+- 会话 Cookie 用 `SESSION_SECRET` 做 HMAC-SHA256 签名，并带
+  `HttpOnly` / `SameSite=Lax`；HTTPS 下自动加 `Secure`。
+  **未设置 `SESSION_SECRET` 时随机生成，绝不回退到硬编码密钥。**
+- 登录跳转的 `next` 参数只接受站内相对路径，防止 open redirect。
+- `uid` 为 int64，在 JSON 解析阶段用正则无损取出并全程按字符串处理，不转 Number。
 
 ## 第三方引用清单
 

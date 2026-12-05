@@ -775,6 +775,58 @@ a.tool-card:hover {
   color: var(--ink-soft);
 }
 
+/* 自由输入：把一个关键词交给知乎搜索 */
+.topic-custom {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px dashed var(--line);
+}
+
+.topic-custom input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 14px;
+  font-family: inherit;
+}
+
+.topic-custom input::placeholder { color: #9aa3ae; }
+
+.topic-custom input:focus {
+  outline: none;
+  border-color: var(--brand);
+  background: var(--card);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, .1);
+}
+
+.topic-go {
+  flex: none;
+  height: 40px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--brand);
+  color: #fff;
+  font-size: 14px;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background .15s ease;
+}
+
+.topic-go:hover { background: var(--brand-strong); }
+
+@media (max-width: 560px) {
+  .topic-custom { flex-direction: column; }
+  .topic-go { width: 100%; }
+}
+
 /* ── 结果：几种说法 ───────────────────── */
 .vs-question {
   margin: 0 0 18px;
@@ -1179,3 +1231,17 @@ a.tool-card:hover {
   font-family: inherit;
 }
 .records-more:hover { border-color: var(--brand); color: var(--brand); }
+
+.brand-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+@media (max-width: 560px) {
+  .brand-right { gap: 8px; }
+  .brand-right .brand-sub { display: none; }
+  .auth-name { max-width: 7em; }
+}
