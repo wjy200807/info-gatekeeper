@@ -6,13 +6,15 @@
 
 ## 当前状态
 
-本地可运行骨架版（**尚未接入模型 Key**）。
-未配置 Key 时，服务端返回预置的样例结果（同时也是线上版的失败兜底数据），
-因此页面在任何情况下都不会白屏。
+**已接入真实大模型并部署到公网**，线上实测返回 `fallback: false`，即走的是实时分析。
+
+本地未配置 Key 时，服务端返回预置的样例结果（同时也是线上版的失败兜底数据），
+响应带 `fallback: true`，页面顶部明确标注「不是本次实时分析」，
+因此页面在任何情况下都不会白屏，也不会把样例冒充成实时结果。
 
 ## 本地运行
 
-需要 Node.js 18 及以上版本（自带 fetch）。无需安装任何依赖。
+需要 Node.js 20 及以上版本（自带 fetch，与线上镜像 `node:20-alpine` 一致）。无需安装任何依赖。
 
 ```bash
 node server/index.js
@@ -45,7 +47,11 @@ info-gatekeeper/
 │   ├── style.css
 │   ├── app.js
 │   └── kanshan/           # 刘看山动态素材（4 个 GIF）
+├── Dockerfile             # 云托管部署镜像（node:20-alpine，端口 3000）
+├── .dockerignore
+├── package.json           # 无 dependencies，engines 限定 Node 20
 ├── 产品说明计划书.md
+├── 部署说明.md             # CloudBase 云托管部署步骤
 ├── .env.example           # 环境变量模板（真实 .env 不进仓库）
 └── .gitignore
 ```
@@ -86,7 +92,7 @@ OAuth 未接入，原因见计划书第四节。
 
 ## 第三方引用清单
 
-当前骨架版本未使用任何第三方运行时依赖或开源库。
+本项目未使用任何第三方运行时依赖或开源库（`package.json` 的 `dependencies` 为空）。
 
 - **知乎官方 IP「刘看山」动态素材**：来自赛事官方素材包 `kanshan_material.zip`
   （`zhstatic.zhihu.com/skill/application/beb7-261112/kanshan_material.zip`）。
