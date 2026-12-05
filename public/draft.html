@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>发帖前体检 · 知乎信息工具箱</title>
+<meta name="description" content="稿子写完先过一遍：哪句话最容易被怼、哪里站不住脚、该补一句什么限定。">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body class="tool-page">
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="./index.html">
+      <span class="brand-mark">守</span>
+      <span class="brand-name">知乎信息工具箱</span>
+    </a>
+    <div class="brand-right">
+      <a class="top-link" href="./tools.html">← 返回工具箱</a>
+      <button id="records-open" class="records-open" type="button" hidden>我的记录</button>
+      <span id="auth-slot" class="auth-slot"></span>
+    </div>
+  </div>
+  <div id="auth-error" class="auth-notice is-error" hidden></div>
+  <div id="auth-mock-tip" class="auth-notice is-tip" hidden>
+    当前是演示登录（未配置知乎 OAuth 凭证），登录态与记录功能可用，但不会真的跳转知乎授权页。
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="tool-hero">
+    <h1>发帖前体检</h1>
+    <p class="lead">稿子写完，先让它过一遍：哪句最容易被怼、哪里站不住脚、该补一句什么。</p>
+    <p class="hero-note">它不评价你的立场，只看这句话发出去会不会被人抓住。</p>
+  </section>
+
+  <section class="card draft-panel">
+    <textarea id="draft-text" class="draft-input" maxlength="3000"
+      placeholder="把你写好的回答或文章贴进来，最好是从开头到结尾的完整一段…"></textarea>
+    <div class="draft-foot">
+      <span class="draft-count" id="draft-count">0 / 3000 字</span>
+      <div class="draft-actions">
+        <button class="btn-ghost draft-demo" id="draft-demo" type="button">试试这段稿子</button>
+        <button class="btn-main" id="draft-go" type="button">体检一下</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="card loading hidden" id="loading">
+    <img class="kanshan" src="./kanshan/computer320.webp" alt="看山正在读你的稿子" width="96" height="96">
+    <div>
+      <p class="loading-title">正在逐句看你的稿子…</p>
+      <p class="loading-sub" id="loading-sub">挑最容易挨骂的那句，再看哪些地方站不住。</p>
+    </div>
+  </section>
+
+  <section class="card result hidden" id="result">
+    <div class="risky-box" id="risky-box">
+      <span class="risky-key">最容易挨骂的一句</span>
+      <p class="risky-quote" id="riskiest"></p>
+    </div>
+
+    <h2 class="check-title">站不住脚的地方</h2>
+    <div id="issues" class="issue-list"></div>
+
+    <div class="vs-rows">
+      <div class="vs-row">
+        <span class="vs-key">对手会怎么反驳你</span>
+        <span class="vs-val" id="rebuttal"></span>
+      </div>
+    </div>
+
+    <div class="vs-missing" id="add-box">
+      <span class="vs-key">建议补的一句限定</span>
+      <p id="addone"></p>
+    </div>
+
+    <p class="vs-note">以上只针对表达形式，不评价你的观点对错。发不发、怎么改，由你决定。</p>
+    <p class="vs-foot" id="foot"></p>
+  </section>
+
+  <section class="card fallback hidden" id="fallback">
+    <h3 class="fallback-title" id="fallback-title">这一次没体检出来</h3>
+    <p class="fallback-text" id="fallback-text"></p>
+    <button class="btn-ghost" id="retry" type="button">再试一次</button>
+  </section>
+
+  <section class="about">
+    <h3>这个工具在做什么</h3>
+    <p>把你自己写的稿子逐句过一遍，挑出发出去之后最可能被人抓住的地方：话说得太满、没有依据、带着情绪、以偏概全。</p>
+    <p>它不给分，也不替你重写全文——重写出来一股 AI 味，发出去反而更假。它只指出来，怎么改还是你自己写。</p>
+    <h3>和「信息守门员」有什么区别</h3>
+    <p>守门员看的是别人写的东西值不值得信，是你读之前用的；这个看的是你自己写的东西会不会被反驳，是你写之后用的。</p>
+    <h3>它会错</h3>
+    <p>挑刺由模型完成，可能把你写得没问题的地方也说成问题，也可能漏掉真正的风险。它只是一个提醒，不是编辑审核。</p>
+  </section>
+
+</main>
+
+<div id="records-modal" class="records-modal" hidden>
+  <div class="records-panel">
+    <div class="records-head">
+      <h3>我的记录</h3>
+      <button id="records-close" class="records-close" type="button" aria-label="关闭">×</button>
+    </div>
+    <div id="records-list" class="records-body"></div>
+    <div class="records-foot">
+      <button id="records-more" class="records-more" type="button" hidden>加载更多</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var MAX = 3000;
+
+  var els = {
+    text: document.getElementById('draft-text'),
+    count: document.getElementById('draft-count'),
+    go: document.getElementById('draft-go'),
+    demo: document.getElementById('draft-demo'),
+    loading: document.getElementById('loading'),
+    loadingSub: document.getElementById('loading-sub'),
+    result: document.getElementById('result'),
+    fallback: document.getElementById('fallback'),
+    fallbackTitle: document.getElementById('fallback-title'),
+    fallbackText: document.getElementById('fallback-text'),
+    retry: document.getElementById('retry'),
+    riskyBox: document.getElementById('risky-box'),
+    riskiest: document.getElementById('riskiest'),
+    issues: document.getElementById('issues'),
+    rebuttal: document.getElementById('rebuttal'),
+    addBox: document.getElementById('add-box'),
+    addone: document.getElementById('addone'),
+    foot: document.getElementById('foot')
+  };
+
+  var DEMO = [
+    'AI 取代程序员是板上钉钉的事，三年之内大部分码农都会失业。',
+    '',
+    '那些说 AI 只是工具的人，基本没写过真正复杂的系统，属于站着说话不腰疼。',
+    '我身边做开发的朋友，今年不是在转行就是在被裁，公司也在缩编。',
+    '所以现在还在学编程的年轻人，就是在往火坑里跳。'
+  ].join('\n');
+
+  var busy = false;
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+
+  function show(node) { node.classList.remove('hidden'); }
+  function hide(node) { node.classList.add('hidden'); }
+
+  function clearPanels() {
+    hide(els.loading);
+    hide(els.result);
+    hide(els.fallback);
+  }
+
+  function updateCount() {
+    var n = els.text.value.length;
+    els.count.textContent = n + ' / ' + MAX + ' 字';
+    els.count.classList.toggle('is-over', n > MAX * 0.9);
+  }
+
+  function showFallback(title, text) {
+    hide(els.loading);
+    hide(els.result);
+    els.fallbackTitle.textContent = title;
+    els.fallbackText.textContent = text || '';
+    show(els.fallback);
+  }
+
+  function render(data, chars) {
+    var issues = (data && data.issues) || [];
+    var riskiest = ((data && data.riskiest) || '').trim();
+
+    if (riskiest) {
+      els.riskiest.textContent = '「' + riskiest + '」';
+      show(els.riskyBox);
+    } else {
+      hide(els.riskyBox);
+    }
+
+    els.issues.innerHTML = '';
+
+    if (!issues.length) {
+      var ok = el('p', 'issue-empty', '这一段没挑出明显站不住脚的地方。真要发的话，注意别把个例说成普遍现象就行。');
+      els.issues.appendChild(ok);
+    } else {
+      issues.forEach(function (it) {
+        var card = el('div', 'issue');
+        var head = el('div', 'issue-head');
+        head.appendChild(el('span', 'issue-type', it.type));
+        card.appendChild(head);
+        card.appendChild(el('blockquote', 'issue-quote', '「' + it.quote + '」'));
+
+        var why = el('p', 'issue-line');
+        why.appendChild(el('span', 'issue-label', '会被挑：'));
+        why.appendChild(document.createTextNode(it.why));
+        card.appendChild(why);
+
+        if (it.fix) {
+          var fix = el('p', 'issue-line');
+          fix.appendChild(el('span', 'issue-label is-fix', '可以改成：'));
+          fix.appendChild(document.createTextNode(it.fix));
+          card.appendChild(fix);
+        }
+        els.issues.appendChild(card);
+      });
+    }
+
+    var rebuttal = ((data && data.rebuttal) || '').trim();
+    if (rebuttal) {
+      els.rebuttal.textContent = '「' + rebuttal + '」';
+      els.rebuttal.parentNode.style.display = '';
+    } else {
+      els.rebuttal.parentNode.style.display = 'none';
+    }
+
+    var addOne = ((data && data.addOne) || '').trim();
+    if (addOne) {
+      els.addone.textContent = addOne;
+      show(els.addBox);
+    } else {
+      hide(els.addBox);
+    }
+
+    var meta = [];
+    if (typeof chars === 'number') meta.push(chars + ' 字');
+    meta.push(issues.length ? '挑出 ' + issues.length + ' 处' : '没挑出明显问题');
+    els.foot.textContent = meta.join(' · ');
+
+    hide(els.loading);
+    hide(els.fallback);
+    show(els.result);
+    setTimeout(function () {
+      if (els.result.scrollIntoView) els.result.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 30);
+  }
+
+  function check() {
+    if (busy) return;
+    var text = els.text.value.trim();
+    if (text.length < 20) {
+      showFallback('稿子太短了', '把整段贴进来再体检，至少二十来个字它才看得出问题。');
+      els.text.focus();
+      return;
+    }
+
+    busy = true;
+    clearPanels();
+    show(els.loading);
+    els.loadingSub.textContent = '正在挑最容易挨骂的那一句…';
+
+    fetch('./api/draft-check', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: text })
+    })
+      .then(function (r) { return r.json().catch(function () { return { ok: false, message: '返回格式不对' }; }); })
+      .then(function (res) {
+        hide(els.loading);
+        busy = false;
+        if (!res || !res.ok) {
+          showFallback('这次没读出来', (res && res.message) || '稍后再试一次。');
+          return;
+        }
+        if (res.fallback || !res.data) {
+          if (res.fallbackReason === 'no_key') {
+            showFallback(
+              '开发环境没有配置模型 Key',
+              '体检需要模型来读稿子，本地没配 Key 时看不到结果。线上版本是配好的。'
+            );
+          } else {
+            showFallback('这一次没体检出来', res.message || '模型这次没有给出结果，稍后再试。');
+          }
+          return;
+        }
+        render(res.data, res.chars);
+      })
+      .catch(function () {
+        hide(els.loading);
+        busy = false;
+        showFallback('请求没有发出去', '检查一下网络，或者稍后再试。');
+      });
+  }
+
+  els.text.addEventListener('input', updateCount);
+
+  els.text.addEventListener('keydown', function (e) {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+      e.preventDefault();
+      check();
+    }
+  });
+
+  els.go.addEventListener('click', check);
+
+  els.demo.addEventListener('click', function () {
+    els.text.value = DEMO;
+    updateCount();
+    check();
+  });
+
+  els.retry.addEventListener('click', check);
+
+  updateCount();
+})();
+</script>
+
+<script src="./auth.js"></script>
+</body>
+</html>

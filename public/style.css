@@ -1245,3 +1245,130 @@ a.tool-card:hover {
   .brand-right .brand-sub { display: none; }
   .auth-name { max-width: 7em; }
 }
+
+/* ── 发帖前体检 ─────────────────────────────── */
+.hero-note {
+  margin-top: 6px;
+  font-size: 14px;
+  color: #6b7280;
+}
+
+.draft-panel { padding: 18px 18px 14px; }
+
+.draft-input {
+  width: 100%;
+  min-height: 220px;
+  border: 1px solid #e3e6eb;
+  border-radius: 12px;
+  padding: 14px;
+  font: inherit;
+  line-height: 1.75;
+  color: inherit;
+  background: #fff;
+  resize: vertical;
+  box-sizing: border-box;
+}
+
+.draft-input:focus {
+  outline: none;
+  border-color: #93b4f5;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, .12);
+}
+
+.draft-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+
+.draft-count { font-size: 13px; color: #8a919c; }
+.draft-count.is-over { color: #d97706; }
+
+.draft-actions { display: flex; gap: 10px; align-items: center; }
+
+.check-title {
+  margin: 18px 0 10px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #333;
+}
+
+.risky-box {
+  background: #fff7ed;
+  border: 1px solid #fed7aa;
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin-bottom: 10px;
+}
+
+.risky-key {
+  display: block;
+  font-size: 12px;
+  color: #b45309;
+  margin-bottom: 6px;
+}
+
+.risky-quote {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.7;
+  color: #7c2d12;
+}
+
+.issue-list { display: flex; flex-direction: column; gap: 12px; }
+
+.issue {
+  border: 1px solid #eceef2;
+  border-radius: 12px;
+  padding: 14px 16px;
+  background: #fcfdff;
+}
+
+.issue-head { margin-bottom: 8px; }
+
+.issue-type {
+  display: inline-block;
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #eef2ff;
+  color: #4338ca;
+}
+
+.issue-quote {
+  margin: 0 0 10px;
+  padding: 8px 12px;
+  border-left: 3px solid #d7dbe3;
+  background: #f7f8fa;
+  color: #4b5563;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.issue-line {
+  margin: 6px 0 0;
+  font-size: 14px;
+  line-height: 1.7;
+  color: #374151;
+}
+
+.issue-label { color: #b91c1c; }
+.issue-label.is-fix { color: #047857; }
+
+.issue-empty {
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: #ecfdf5;
+  color: #065f46;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+@media (max-width: 640px) {
+  .draft-foot { flex-direction: column; align-items: stretch; }
+  .draft-actions { justify-content: flex-end; }
+}

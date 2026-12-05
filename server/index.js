@@ -26,6 +26,7 @@ const zhihuSearch = require('./zhihu-search');
 const auth = require('./auth');
 const oauth = require('./oauth');
 const views = require('./views');
+const draft = require('./draft');
 
 // ── 读取 .env（仅本地开发；部署后环境变量由平台注入）──────
 (function loadEnv() {
@@ -380,6 +381,73 @@ async function handleViews(req, res) {
   }
 }
 
+// ── /api/draft-check：发帖前体检 ──────────────────────────
+async function handleDraft(req, res) {
+  if (req.method !== 'POST') {
+    return sendJson(res, 405, { ok: false, message: '请求方式不支持' });
+  }
+
+  let body = {};
+  try {
+    const raw = await readBody(req);
+    body = JSON.parse(raw || '{}') || {};
+  } catch (_) {
+    return sendJson(res, 400, { ok: false, message: '请求格式不正确' });
+  }
+
+  const text = String(body.text || '').trim();
+
+  if (text.length < 20) {
+    return sendJson(res, 400, { ok: false, message: '太短了，把整段稿子贴进来再体检。' });
+  }
+  if (text.length > draft.MAX_INPUT) {
+    return sendJson(res, 400, {
+      ok: false,
+      message: `太长了，先贴 ${draft.MAX_INPUT} 字以内的主体部分。`
+    });
+  }
+
+  const ip =
+    (req.headers['x-forwarded-for'] || '').split(',')[0].trim() ||
+    req.socket.remoteAddress ||
+    'unknown';
+
+  if (overDailyLimit()) {
+    return sendJson(res, 429, { ok: false, message: '今日体验名额已用完，明天再来看看。' });
+  }
+  if (overIpLimit(ip)) {
+    return sendJson(res, 429, { ok: false, message: '慢一点，稍等一会儿再试。' });
+  }
+
+  if (!API_KEY) {
+    return sendJson(res, 200, {
+      ok: true,
+      fallback: true,
+      fallbackReason: 'no_key',
+      chars: text.length,
+      data: null
+    });
+  }
+
+  dailyCount += 1;
+  try {
+    const raw = await callModelRaw(draft.SYSTEM_PROMPT, draft.buildUserPrompt(text));
+    const data = draft.normalize(raw);
+    return sendJson(res, 200, { ok: true, fallback: false, chars: text.length, data });
+  } catch (err) {
+    const message = String((err && err.message) || '');
+    console.error('[draft] failed:', message);
+    return sendJson(res, 200, {
+      ok: true,
+      fallback: true,
+      fallbackReason: 'upstream_error',
+      chars: text.length,
+      data: null,
+      message: message.indexOf('429') >= 0 ? '模型那边排队了，过一会儿再试。' : '这一次没体检出来，稍后再试。'
+    });
+  }
+}
+
 // ── 登录路由分发：统一捕获异常，避免未处理的 Promise 崩掉进程 ──
 function runAuth(req, res, url) {
   const parsed = new URL(req.url || '/', 'http://placeholder.local');
@@ -412,6 +480,7 @@ const server = http.createServer((req, res) => {
   const url = (req.url || '').split('?')[0];
   if (url === '/api/analyze') return handleAnalyze(req, res);
   if (url === '/api/views') return handleViews(req, res);
+  if (url === '/api/draft-check') return handleDraft(req, res);
   if (url === '/api/views/topics') {
     return sendJson(res, 200, { ok: true, topics: zhihuSources.topics() });
   }
