@@ -2159,9 +2159,9 @@ body.check-page .disclaim { font-size: 13.5px; }
 /* ── 发帖前体检：一张摊在桌上的稿纸 ────────────────────────── */
 body.draft-page {
   background:
-    radial-gradient(1100px 620px at 50% -8%, rgba(180, 120, 60, .16) 0%, rgba(26, 20, 16, 0) 62%),
-    repeating-linear-gradient(92deg, rgba(0, 0, 0, .05) 0 3px, transparent 3px 9px),
-    #1b1512;
+    radial-gradient(1100px 640px at 50% -8%, rgba(24, 148, 118, .16) 0%, rgba(14, 26, 23, 0) 62%),
+    repeating-linear-gradient(92deg, rgba(255, 255, 255, .014) 0 3px, transparent 3px 9px),
+    #0f1a17;
 }
 
 body.draft-page .tool-hero {
