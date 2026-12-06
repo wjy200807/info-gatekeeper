@@ -2507,3 +2507,23 @@ body.views .about p { color: rgba(228, 214, 196, .56); }
   .rt-hub { width: 150px; }
   .rt-seat { width: 124px; }
 }
+/* ── 深色页里被漏掉的字：测一测、加载态、按钮 ─────────────── */
+body.views .loading-title { color: rgba(240, 232, 220, .9); }
+body.views .loading-sub { color: rgba(222, 208, 190, .65); }
+
+body.views .quiz-inline-title { color: #fdf6ec; }
+body.views .quiz-inline-sub { color: rgba(228, 214, 196, .72); }
+body.views .quiz-inline-kicker { color: #e8b878; }
+
+/* 观点页：浅黄底那块里的字要用深色，别跟着页面变浅 */
+body.views .vs-missing {
+  background: #fdf6ec;
+  border-color: #f0dcc0;
+}
+
+body.views .vs-missing .vs-key { color: #8a5a1a; }
+body.views .vs-missing #missing { color: #3b2f24; }
+
+body.views .vs-rows .vs-key { color: rgba(206, 188, 164, .62); }
+body.views .vs-rows .vs-val { color: #f1e7d8; }
+body.views .vs-note { color: rgba(190, 172, 148, .6); }
