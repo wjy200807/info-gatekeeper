@@ -27,12 +27,15 @@ const els = {
   panelNote: $('panel-note'),
   panelClose: $('panel-close'),
   hint: $('hint'),
-  status: $('status')
+  status: $('status'),
+  refreshHot: $('refresh-hot'),
+  refreshTopics: $('refresh-topics')
 };
 
 const state = {
   hot: [],
   topics: [],
+  currentItem: null,
   width: window.innerWidth,
   height: Math.max(window.innerHeight - 60, 420)
 };
@@ -193,17 +196,23 @@ async function openHot(index) {
   const item = state.hot[index];
   if (!item) return;
 
+  state.currentItem = item;
   state.topics = [];
   els.topicStars.innerHTML = '';
   els.branches.innerHTML = '';
   els.clusterTitle.textContent = item.title || '';
-  els.clusterHint.textContent = '正在把这条热搜下面的话捞出来…';
   closePanel();
   showView('cluster');
+  await loadRelated(item, false);
+}
+
+async function loadRelated(item, force) {
+  els.clusterHint.textContent = '正在把这条热搜下面的话捞出来…';
+  if (els.refreshTopics) els.refreshTopics.disabled = true;
 
   try {
     const res = await fetch(
-      `${API_BASE}/api/hot/related?title=${encodeURIComponent(item.title)}`,
+      `${API_BASE}/api/hot/related?title=${encodeURIComponent(item.title)}${force ? '&refresh=1' : ''}`,
       { headers: { Accept: 'application/json' } }
     );
     const data = await res.json();
@@ -215,9 +224,13 @@ async function openHot(index) {
 
     state.topics = data.answers;
     renderTopics(data.answers);
-    els.clusterHint.textContent = '小星星是这条下面在说这件事的回答 · 点一颗看';
+    els.clusterHint.textContent = data.cached
+      ? '小星星是这条下面在说这件事的回答 · 点一颗看'
+      : '刚捞到一批新的回答 · 点一颗小星看';
   } catch (_) {
-    els.clusterHint.textContent = '网络好像断了，回星空再点一次试试';
+    els.clusterHint.textContent = '网络好像断了，再点一次试试';
+  } finally {
+    if (els.refreshTopics) els.refreshTopics.disabled = false;
   }
 }
 
@@ -348,25 +361,48 @@ function applySize() {
   }
 }
 
-async function loadHot() {
+async function loadHot(force) {
   els.status.textContent = '';
+  if (els.refreshHot) els.refreshHot.disabled = true;
   try {
-    const res = await fetch(`${API_BASE}/api/hot`, { headers: { Accept: 'application/json' } });
+    const res = await fetch(
+      `${API_BASE}/api/hot${force ? '?refresh=1' : ''}`,
+      { headers: { Accept: 'application/json' } }
+    );
     const data = await res.json();
     if (data.ok && Array.isArray(data.items) && data.items.length) {
       state.hot = data.items;
       renderHotStars();
+      els.status.textContent = force && !data.cached ? '刚换了一批热搜' : '';
       return;
     }
     els.status.textContent = data.message || '热榜这会儿没拿到，稍后再点一次。';
   } catch (_) {
     els.status.textContent = '热榜这会儿没拿到，检查一下网络再试。';
+  } finally {
+    if (els.refreshHot) els.refreshHot.disabled = false;
   }
 }
 
 function bindGlobal() {
   els.panelClose.addEventListener('click', closePanel);
   els.clusterBack.addEventListener('click', backToSky);
+
+  if (els.refreshHot) {
+    els.refreshHot.addEventListener('click', () => {
+      closePanel();
+      loadHot(true);
+    });
+  }
+
+  if (els.refreshTopics) {
+    els.refreshTopics.addEventListener('click', () => {
+      if (state.currentItem) {
+        closePanel();
+        loadRelated(state.currentItem, true);
+      }
+    });
+  }
 
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
@@ -385,7 +421,7 @@ function boot() {
   applySize();
   sky.raf = requestAnimationFrame(drawSky);
   bindGlobal();
-  loadHot();
+  loadHot(false);
 }
 
 boot();

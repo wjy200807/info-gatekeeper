@@ -28,6 +28,9 @@
     <!-- 视图一：整片星空，每颗大星是一条热搜 -->
     <div id="sky-view" class="view is-active">
       <p id="hint" class="sky-hint">星空里飘着今天的热搜 · 点一颗星进去看看</p>
+      <button id="refresh-hot" class="sky-refresh" type="button">
+        <span class="refresh-icon" aria-hidden="true">↻</span> 换一批热搜
+      </button>
       <div id="hot-stars" class="hot-stars"></div>
       <p id="status" class="sky-status" role="status"></p>
     </div>
@@ -35,6 +38,9 @@
     <!-- 视图二：点进一颗星之后的星团，分支连着不同话题 -->
     <div id="cluster-view" class="view">
       <button id="cluster-back" class="cluster-back" type="button">← 回到星空</button>
+      <button id="refresh-topics" class="cluster-refresh" type="button">
+        <span class="refresh-icon" aria-hidden="true">↻</span> 换一批回答
+      </button>
       <div id="cluster-center" class="cluster-center">
         <span class="core-halo" aria-hidden="true"></span>
         <span class="core-dot" aria-hidden="true"></span>

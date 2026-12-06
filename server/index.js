@@ -261,7 +261,15 @@ async function handleHot(req, res) {
     return sendJson(res, 405, { ok: false, message: '请求方式不支持' });
   }
 
-  const result = await hot.hotList(6);
+  let force = false;
+  try {
+    const parsed = new URL(req.url, 'http://localhost');
+    force = parsed.searchParams.get('refresh') === '1';
+  } catch (_) {
+    force = false;
+  }
+
+  const result = await hot.hotList(6, force);
   if (!result.ok) {
     const message = result.error === 'no_secret'
       ? '知乎热榜的访问凭证还没配置，先看看下面的示例。'
@@ -279,9 +287,11 @@ async function handleHotRelated(req, res) {
   }
 
   let title = '';
+  let force = false;
   try {
     const parsed = new URL(req.url, 'http://localhost');
     title = String(parsed.searchParams.get('title') || '').trim();
+    force = parsed.searchParams.get('refresh') === '1';
   } catch (_) {
     title = '';
   }
@@ -290,7 +300,7 @@ async function handleHotRelated(req, res) {
     return sendJson(res, 400, { ok: false, message: '缺少热搜标题。' });
   }
 
-  const result = await zhihuSearch.search(title, 5);
+  const result = await zhihuSearch.search(title, 5, force);
   if (!result.ok) {
     const message = result.error === 'no_secret'
       ? '知乎搜索的访问凭证还没配置。'

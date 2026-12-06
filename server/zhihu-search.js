@@ -49,13 +49,13 @@ function toAnswer(item) {
   };
 }
 
-async function search(query, count = 6) {
+async function search(query, count = 6, force = false) {
   const q = normalizeQuery(query);
   if (!q) return { ok: false, error: 'empty_query' };
   if (!ACCESS_SECRET) return { ok: false, error: 'no_secret' };
 
   const hit = cache.get(q);
-  if (hit && Date.now() - hit.at < CACHE_TTL) {
+  if (!force && hit && Date.now() - hit.at < CACHE_TTL) {
     return { ok: true, cached: true, answers: hit.answers };
   }
 

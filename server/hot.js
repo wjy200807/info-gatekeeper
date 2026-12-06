@@ -36,10 +36,10 @@ function toItem(item, index) {
   };
 }
 
-async function hotList(limit = 6) {
+async function hotList(limit = 6, force = false) {
   if (!ACCESS_SECRET) return { ok: false, error: 'no_secret' };
 
-  if (cache.items.length && Date.now() - cache.at < CACHE_TTL) {
+  if (!force && cache.items.length && Date.now() - cache.at < CACHE_TTL) {
     return { ok: true, cached: true, items: cache.items };
   }
 
