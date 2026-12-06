@@ -84,6 +84,14 @@
       renderRecordsEntry();
       const modal = $('records-modal');
       if (modal) modal.hidden = true;
+
+      // 知乎开放平台目前没有撤销/解绑接口，退出只结束本站会话，
+      // 不代表已在知乎侧解除对本应用的授权。这里如实说明，避免误解。
+      const box = $('auth-error');
+      if (box) {
+        box.textContent = '已退出本应用。如需解除对本应用的授权，请到知乎的账号设置中操作。';
+        box.hidden = false;
+      }
     });
 
     wrap.appendChild(avatar);

@@ -158,11 +158,21 @@ function clearState(res, req) {
   appendCookie(res, buildCookie(STATE_COOKIE, '', req, 0));
 }
 
-/** 登录成功：把 Token 存服务端，只把会话 ID 和展示用信息发给浏览器 */
-function create(res, req, { token, user }) {
+/**
+ * 登录成功：把 Token 存服务端，只把会话 ID 和展示用信息发给浏览器
+ *
+ * expiresIn 是知乎换 token 时返回的 expires_in（秒）。实测文档给的是
+ * 3600，也就是 1 小时，而且没有 refresh token。会话绝对不能比底层
+ * 授权活得更久，否则页面显示「已登录」但 token 早就失效了。
+ * 所以会话有效期取「7 天」和「token 剩余有效期」里更短的那个。
+ */
+function create(res, req, { token, user, expiresIn }) {
   sweep();
   const sid = crypto.randomBytes(24).toString('base64url');
-  const expiresAt = Date.now() + SESSION_TTL_MS;
+
+  const tokenTtlMs = Number(expiresIn) > 0 ? Math.floor(Number(expiresIn) * 1000) : 0;
+  const ttlMs = tokenTtlMs > 0 ? Math.min(SESSION_TTL_MS, tokenTtlMs) : SESSION_TTL_MS;
+  const expiresAt = Date.now() + ttlMs;
 
   store.set(sid, { token, expiresAt, user });
 
@@ -174,8 +184,20 @@ function create(res, req, { token, user }) {
     exp: expiresAt
   });
 
-  appendCookie(res, buildCookie(COOKIE_NAME, cookieValue, req, SESSION_TTL_MS));
+  appendCookie(res, buildCookie(COOKIE_NAME, cookieValue, req, ttlMs));
   return sid;
+}
+
+/**
+ * 上游返回鉴权失败（知乎 Code=20001）时清掉本地会话。
+ *
+ * 官方文档《OAuth》安全要求写明：token 过期或接口返回鉴权失败时必须
+ * 停止访问，不能静默继续。调用 fetchUserData 的地方捕获到
+ * err.code === 'AUTH_FAILED' 必须调一次本函数，再回 401，
+ * 让前端切回未登录态并提示重新授权。
+ */
+function destroyOnAuthFailure(res, req) {
+  destroy(res, req);
 }
 
 /** 读取当前会话。返回 null 表示未登录或已失效 */
@@ -220,6 +242,7 @@ module.exports = {
   create,
   read,
   destroy,
+  destroyOnAuthFailure,
   count,
   // 导出供测试使用，不要在业务代码里直接用
   _encode: encode,

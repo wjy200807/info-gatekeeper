@@ -99,7 +99,12 @@ async function handleCallback(req, res, url) {
   try {
     const token = await oauth.exchangeCode(code);
     const user = await oauth.fetchUser(token.access_token);
-    session.create(res, req, { token: token.access_token, user });
+    // expires_in 必须带上：会话不能比知乎 token 活得更久
+    session.create(res, req, {
+      token: token.access_token,
+      user,
+      expiresIn: token.expires_in
+    });
     return redirect(res, withQuery(next, { login: 'ok' }));
   } catch (err) {
     // 不把第三方返回的原文透给浏览器，避免带出内部信息
