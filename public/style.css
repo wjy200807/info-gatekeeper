@@ -2529,14 +2529,14 @@ body.views .vs-rows .vs-val { color: #f1e7d8; }
 body.views .vs-note { color: rgba(190, 172, 148, .6); }
 /* ── 边距放宽：手机上别贴边 ───────────────────────────────── */
 .wrap {
-  padding-left: 28px;
-  padding-right: 28px;
+  padding-left: 36px;
+  padding-right: 36px;
 }
 
 @media (max-width: 720px) {
   .wrap {
-    padding-left: 24px;
-    padding-right: 24px;
+    padding-left: 36px;
+    padding-right: 36px;
   }
 
   body.draft-page .paper-sheet,
