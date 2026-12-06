@@ -143,9 +143,16 @@
     hideButton();
     var sel = window.getSelection();
     var rect = sel && sel.rangeCount ? sel.getRangeAt(0).getBoundingClientRect() : { left: 200, top: 200, width: 0, bottom: 200 };
+    var text = String(sel ? sel.toString() : '').trim();
     placePanel(rect.left + rect.width / 2, rect.bottom);
     panelEl.classList.add('on');
-    requestComments(currentText);
+    if (text.length < MIN_CHARS) {
+      panelEl.querySelector('.q-body').innerHTML =
+        '<p class="q-err">选中的字太少（不到 ' + MIN_CHARS + ' 个字）。</p>' +
+        '<p class="q-note">用鼠标把几条评论一起选上，再点「看评论」；或者直接点「扫评论」让它自己抓整页。</p>';
+      return;
+    }
+    requestComments(text.slice(0, 8000));
   }
 
   function runScan() {
