@@ -7,12 +7,14 @@
   'use strict';
 
   var API = 'https://gatekeeper-360108-14-1550850253.sh.run.tcloudbase.com/api/analyze';
+  var COMMENT_API = API.replace('/analyze', '/comments');
   var MIN_CHARS = 20;
   var MAX_CHARS = 3000;
 
   var host = null;
   var root = null;
   var btnEl = null;
+  var commentBtnEl = null;
   var panelEl = null;
   var currentText = '';
 
@@ -32,6 +34,8 @@
       '  box-shadow:0 8px 24px rgba(2,6,23,.35);transform:translate(-50%,-100%);}',
       '.q-btn:hover{background:#1e293b}',
       '.q-btn.on{display:flex}',
+      '.q-btn-comments{background:#4c1d95}',
+      '.q-btn-comments:hover{background:#5b21b6}',
       '.q-mark{width:18px;height:18px;border-radius:6px;background:#2563eb;display:flex;',
       '  align-items:center;justify-content:center;font-size:11px;font-weight:700}',
       '.q-panel{position:fixed;width:360px;max-height:70vh;overflow-y:auto;display:none;',
@@ -51,11 +55,16 @@
       '.q-row b{font-weight:600;color:#111827}',
       '.q-note{margin-top:12px;font-size:11px;color:#94a3b8;line-height:1.6}',
       '.q-loading{padding:6px 0 2px;color:#5c6269}',
+      '.q-tip{margin:8px 0 0;font-size:12px;color:#92400e;background:#fef3c7;border-radius:8px;padding:7px 10px}',
+      '.q-actions{margin-top:10px}',
+      '.q-more{font-size:12.5px;color:#2563eb;text-decoration:none}',
+      '.q-err{padding:6px 0 2px;color:#b42318}',
       '.q-spin{display:inline-block;width:13px;height:13px;border:2px solid #cbd5e1;',
       '  border-top-color:#2563eb;border-radius:50%;animation:s .8s linear infinite;vertical-align:-2px;margin-right:7px}',
       '@keyframes s{to{transform:rotate(1turn)}}',
       '</style>',
-      '<button class="q-btn" type="button"><span class="q-mark">守</span><span>查这句</span></button>',
+      '<button class="q-btn q-btn-inspect" type="button"><span class="q-mark">守</span><span>查这句</span></button>',
+      '<button class="q-btn q-btn-comments" type="button"><span class="q-mark">评</span><span>看评论</span></button>',
       '<div class="q-panel">',
       '  <button class="q-close" type="button">✕</button>',
       '  <div class="q-body"></div>',
@@ -63,7 +72,8 @@
     ].join('');
 
     document.documentElement.appendChild(host);
-    btnEl = root.querySelector('.q-btn');
+    btnEl = root.querySelector('.q-btn-inspect');
+    commentBtnEl = root.querySelector('.q-btn-comments');
     panelEl = root.querySelector('.q-panel');
     root.querySelector('.q-close').addEventListener('click', hidePanel);
     btnEl.addEventListener('mousedown', function (e) { e.preventDefault(); });
@@ -72,10 +82,19 @@
       e.stopPropagation();
       runAnalyze();
     });
+    if (commentBtnEl) {
+      commentBtnEl.addEventListener('mousedown', function (e) { e.preventDefault(); });
+      commentBtnEl.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        runComments();
+      });
+    }
   }
 
   function hideButton() {
     if (btnEl) btnEl.classList.remove('on');
+    if (commentBtnEl) commentBtnEl.classList.remove('on');
   }
 
   function hidePanel() {
@@ -90,9 +109,68 @@
     var s = hostSize();
     var bx = Math.min(Math.max(x, 90), s.vw - 90);
     var by = y - 12;
+    if (by < 56) by = 56;
     btnEl.style.left = bx + 'px';
-    btnEl.style.top = (by < 56 ? 56 : by) + 'px';
+    btnEl.style.top = by + 'px';
     btnEl.classList.add('on');
+    if (commentBtnEl) {
+      commentBtnEl.style.left = (bx + 96) + 'px';
+      commentBtnEl.style.top = by + 'px';
+      commentBtnEl.classList.add('on');
+    }
+  }
+
+  function runComments() {
+    hideButton();
+    var sel = window.getSelection();
+    var rect = sel && sel.rangeCount ? sel.getRangeAt(0).getBoundingClientRect() : { left: 200, top: 200, width: 0, bottom: 200 };
+    placePanel(rect.left + rect.width / 2, rect.bottom);
+    panelEl.classList.add('on');
+
+    var body = panelEl.querySelector('.q-body');
+    body.innerHTML = '<p class="q-loading"><span class="q-spin"></span>正在数这些人…</p>';
+
+    var ctrl = new AbortController();
+    var timer = setTimeout(function () { ctrl.abort(); }, 40000);
+
+    fetch(COMMENT_API, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: currentText }),
+      signal: ctrl.signal
+    })
+      .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
+      .then(function (json) {
+        clearTimeout(timer);
+        if (!json || !json.ok || !json.data) throw new Error(json && json.message ? json.message : 'failed');
+        renderComments(body, json.data, json.fallback);
+      })
+      .catch(function (err) {
+        clearTimeout(timer);
+        body.innerHTML = '<p class="q-err">没连上服务，稍后再试。</p>';
+      });
+  }
+
+  function renderComments(body, data, fallback) {
+    var labels = { discuss: '在讨论', fight: '在吵架', spam: '复读刷量', chat: '闲聊' };
+    var html = '';
+    html += '<span class="q-badge ' + (fallback ? 'warn' : 'ok') + '">' + (fallback ? '本地粗判' : '分析完成') + '</span>';
+    if (data.verdict) html += '<p class="q-rem">' + esc(data.verdict) + '</p>';
+    if (data.focus) html += '<div class="q-row"><span>争的是</span><b>' + esc(data.focus) + '</b></div>';
+    var order = ['discuss', 'fight', 'spam', 'chat'];
+    var counts = data.counts || {};
+    for (var i = 0; i < order.length; i += 1) {
+      var k = order[i];
+      var n = counts[k] || 0;
+      if (!n) continue;
+      html += '<div class="q-row"><span>' + labels[k] + '</span><b>' + n + ' 条</b></div>';
+    }
+    var cluster = (data.clusters && data.clusters[0]) || null;
+    if (cluster) {
+      html += '<p class="q-tip">有 ' + cluster.items.length + ' 条高度重复，相似度 ' + Math.round((cluster.similarity || 0) * 100) + '%</p>';
+    }
+    html += '<div class="q-actions"><a class="q-more" href="https://gatekeeper-360108-14-1550850253.sh.run.tcloudbase.com/comments.html" target="_blank" rel="noopener">看完整侦查 →</a></div>';
+    body.innerHTML = html;
   }
 
   function placePanel(x, y) {
