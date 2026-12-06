@@ -122,6 +122,30 @@
     }
   }
 
+  // 扫评论：不用选，自己把这一页的评论区捞出来
+  function runScan() {
+    hideButton();
+    buildUI();
+    var sel = window.getSelection();
+    var rect = sel && sel.rangeCount ? sel.getRangeAt(0).getBoundingClientRect() : null;
+    var cx = rect && rect.width ? rect.left + rect.width / 2 : window.innerWidth / 2;
+    var cy = rect && rect.width ? rect.bottom : Math.max(80, window.innerHeight / 2 - 160);
+    placePanel(cx, cy);
+    panelEl.classList.add('on');
+
+    var body = panelEl.querySelector('.q-body');
+    body.innerHTML = '<p class="q-loading"><span class="q-spin"></span>正在扫这一页的评论…</p>';
+
+    var list = collectComments();
+    if (!list || list.length < 3) {
+      body.innerHTML = '<p class="q-err">这一页只扫到 ' + (list ? list.length : 0) + ' 条评论，太少了。</p>' +
+        '<p class="q-tip">先往下滚一滚，等评论加载出来（必要时点「查看全部评论」），再点一次「扫评论」。</p>';
+      return;
+    }
+
+    requestComments(list.join('\n'));
+  }
+
   function requestComments(text) {
     var body = panelEl.querySelector('.q-body');
     body.innerHTML = '<p class="q-loading"><span class="q-spin"></span>正在数这些人…</p>';
