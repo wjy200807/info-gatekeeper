@@ -321,7 +321,8 @@ function openTopic(index) {
   els.panelTitle.textContent = answer.title || '—';
   els.panelList.innerHTML = '';
 
-  const rows = [answer].concat(state.topics.filter((_, i) => i !== index).slice(0, 4));
+  // 一颗小星就是一条回答，点开只看这一条
+  const rows = [answer];
 
   rows.forEach((a, i) => {
     const li = document.createElement('li');
@@ -352,7 +353,7 @@ function openTopic(index) {
     els.panelList.appendChild(li);
   });
 
-  els.panelNote.textContent = '按「这件事下面谁在说」整理，不是按点赞排序；每条都挂着原回答，点标题回知乎看全文。';
+  els.panelNote.textContent = '一颗小星就是一条回答，只放这一条；点标题回知乎看全文。';
   els.panel.hidden = false;
   els.panel.scrollTop = 0;
 }
