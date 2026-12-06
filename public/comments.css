@@ -462,3 +462,44 @@ body.cm-page {
   .cm-plaza { grid-template-columns: repeat(2, 1fr); }
   .cm-zone { height: 100px; }
 }
+
+
+/* 拿放大镜的看山站在标题旁边 */
+body.cm-page .hero { position: relative; }
+
+.cm-detective {
+  position: absolute;
+  right: calc(50% - 330px);
+  top: 30px;
+  width: 128px;
+  height: 128px;
+  pointer-events: none;
+}
+
+.cm-det-img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  filter: drop-shadow(0 14px 26px rgba(0, 0, 0, .5));
+}
+
+.cm-det-glass {
+  position: absolute;
+  right: -16px;
+  bottom: 2px;
+  width: 74px;
+  height: 74px;
+  transform: rotate(-14deg);
+  filter: drop-shadow(0 4px 12px rgba(56, 189, 248, .45));
+  animation: glassPeek 3.6s ease-in-out infinite;
+}
+
+@keyframes glassPeek {
+  0%, 100% { transform: rotate(-14deg) translateY(0); }
+  50% { transform: rotate(-10deg) translateY(-5px); }
+}
+
+@media (max-width: 720px) {
+  .cm-detective { width: 84px; height: 84px; right: 12px; top: 18px; }
+  .cm-det-glass { width: 48px; height: 48px; right: -8px; }
+}
