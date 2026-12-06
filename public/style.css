@@ -2053,3 +2053,64 @@ body.check-page .gw-stripes {
 }
 
 body.check-page .gw-status { color: rgba(186, 202, 232, .78); }
+/* ── 安检门页字号与对比度：深底上要看得清 ─────────────────── */
+body.check-page {
+  font-family: "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", "Source Han Sans SC", "Noto Sans CJK SC", sans-serif;
+}
+
+body.check-page .hero h1 { font-size: 40px; letter-spacing: .01em; }
+body.check-page .hero .tagline { font-size: 19px; color: rgba(226, 236, 255, .88); }
+body.check-page .hero .sub { font-size: 15.5px; color: rgba(190, 207, 238, .68); }
+
+body.check-page .gw-status { font-size: 14.5px; color: rgba(208, 220, 245, .86); }
+
+body.check-page .try-label { font-size: 14.5px; color: rgba(200, 214, 240, .72); }
+
+body.check-page .btn-sample {
+  font-size: 15px;
+  padding: 9px 16px;
+  color: #dbe9ff;
+}
+
+body.check-page textarea {
+  font-size: 16px;
+  line-height: 1.85;
+}
+
+body.check-page .counter { font-size: 14px; color: rgba(170, 186, 214, .78); }
+
+body.check-page #analyze { font-size: 16px; padding: 12px 26px; }
+
+body.check-page .verdict-badge { font-size: 24px; }
+body.check-page .verdict-line { font-size: 17px; }
+body.check-page .verdict-more { font-size: 15px; }
+
+body.check-page .state-badge { font-size: 14.5px; }
+body.check-page .reminder { font-size: 17px; line-height: 1.75; color: #f1f5f9; }
+
+body.check-page .field-label { font-size: 13.5px; color: rgba(176, 192, 220, .8); }
+body.check-page .field-value { font-size: 16px; font-weight: 600; }
+
+body.check-page .signals .signal-tag { font-size: 13.5px; }
+
+body.check-page .reasons-block h3,
+body.check-page .related-block h3 { font-size: 16px; }
+
+body.check-page .reasons li { font-size: 15px; line-height: 1.8; color: rgba(214, 226, 248, .88); }
+
+body.check-page .related-note { font-size: 13.5px; line-height: 1.7; }
+
+body.check-page .related-item .related-title { font-size: 15.5px; }
+body.check-page .related-item .related-meta { font-size: 13.5px; }
+body.check-page .related-item .related-excerpt {
+  font-size: 14.5px;
+  line-height: 1.8;
+  color: rgba(214, 226, 248, .8);
+}
+
+body.check-page .fallback-note { font-size: 14px; }
+
+body.check-page .foot h3 { font-size: 17px; }
+body.check-page .foot dt { font-size: 15px; }
+body.check-page .foot dd { font-size: 14.5px; line-height: 1.8; }
+body.check-page .disclaim { font-size: 13.5px; }
