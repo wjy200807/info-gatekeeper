@@ -148,8 +148,8 @@
       .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
       .then(function (json) {
         clearTimeout(timer);
-        if (!json || !json.ok || !json.data) throw new Error(json && json.error ? json.error : 'failed');
-        render(body, json.data, json.fallback);
+        if (!json || !json.ok || !json.result) throw new Error(json && json.error ? json.error : 'failed');
+        render(body, json.result, json.fallback);
       })
       .catch(function (err) {
         clearTimeout(timer);
