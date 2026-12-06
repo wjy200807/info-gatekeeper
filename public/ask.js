@@ -54,6 +54,34 @@
     }[c]));
   }
 
+
+  function copyText(text, btn) {
+    const done = () => {
+      btn.textContent = '已复制';
+      btn.classList.add('is-done');
+      setTimeout(() => {
+        btn.textContent = '复制';
+        btn.classList.remove('is-done');
+      }, 1600);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
+    } else {
+      fallbackCopy(text, done);
+    }
+  }
+
+  function fallbackCopy(text, done) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); done(); } catch (_) {}
+    document.body.removeChild(ta);
+  }
+
   function render(data) {
     el.mirrorOrigin.textContent = el.input.value.trim();
     el.mirrorAck.textContent = data.acknowledge || '';
@@ -69,8 +97,15 @@
       if (item.scene) meta.push('<span>' + escapeHtml(item.scene) + '</span>');
 
       li.innerHTML =
-        '<div class="mirror-q"><span class="mirror-index">问法 ' + (i + 1) + '</span>' + escapeHtml(item.q) + '</div>' +
+        '<div class="mirror-q"><span class="mirror-index">问法 ' + (i + 1) + '</span>' + escapeHtml(item.q) +
+        '<button class="mirror-copy" type="button">复制</button></div>' +
         (meta.length ? '<div class="mirror-meta">' + meta.join('') + '</div>' : '');
+
+      const copyBtn = li.querySelector('.mirror-copy');
+      copyBtn.addEventListener('click', () => {
+        copyText(item.q, copyBtn);
+      });
+
       el.mirrorList.appendChild(li);
     });
 

@@ -302,3 +302,38 @@ body.ask-page .disclaim { color: rgba(150, 168, 198, .5); }
   .mirror-origin { font-size: 15px; }
   .mirror-q { font-size: 15px; }
 }
+
+
+/* 复制按钮 */
+.mirror-copy {
+  margin-left: 10px;
+  padding: 3px 10px;
+  border-radius: 7px;
+  border: 1px solid rgba(160, 190, 240, .3);
+  background: rgba(148, 197, 255, .1);
+  color: #cfe6ff;
+  font-size: 12px;
+  cursor: pointer;
+  vertical-align: middle;
+  transition: background .15s, border-color .15s, color .15s;
+  font-family: inherit;
+}
+
+.mirror-copy:hover {
+  background: rgba(148, 197, 255, .2);
+  border-color: rgba(160, 190, 240, .5);
+}
+
+.mirror-copy.is-done {
+  background: rgba(34, 197, 94, .2);
+  border-color: rgba(74, 222, 128, .5);
+  color: #bbf7d0;
+}
+
+/* 镜面主题：银蓝 + 上亮下暗的倒影感 */
+body.ask-page {
+  background:
+    radial-gradient(1100px 520px at 50% -12%, rgba(203, 224, 255, .16) 0%, rgba(6, 10, 22, 0) 62%),
+    radial-gradient(760px 420px at 12% 88%, rgba(56, 189, 248, .1) 0%, rgba(6, 10, 22, 0) 68%),
+    linear-gradient(178deg, #0a1426 0%, #070d1a 42%, #04070f 100%);
+}
