@@ -225,15 +225,13 @@
     for (var i = 0; i < nodes.length && out.length < 80; i += 1) {
       var el = nodes[i];
       var textEl = el.querySelector('[class*="Content"], [class*="content"]') || el;
-      var authorEl = el.querySelector('[class*="Author"], [class*="author"], [class*="Name"]');
       var text = String(textEl.textContent || '').replace(/\s+/g, ' ').trim();
       if (text.length < 4) continue;
-      var author = authorEl ? String(authorEl.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 18) : '';
-      if (author && text.indexOf(author) === 0) text = text.slice(author.length).trim();
+      // 只取评论文本本身，不带上作者昵称：分析的是"话"，不是"人"
       var key = text.slice(0, 40);
       if (seen[key]) continue;
       seen[key] = 1;
-      out.push((author ? author + '：' : '') + text.slice(0, 220));
+      out.push(text.slice(0, 220));
     }
     return out;
   }
