@@ -226,6 +226,8 @@ async function analyze() {
 
   el.analyze.disabled = true;
   el.analyze.textContent = '分析中…';
+  const scanText = document.getElementById('scan-text');
+  if (scanText) scanText.textContent = text.slice(0, 420);
   startWaiting();
 
   const ctrl = new AbortController();

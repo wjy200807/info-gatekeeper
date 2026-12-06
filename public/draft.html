@@ -57,6 +57,11 @@
   </section>
 
   <section class="card result hidden" id="result">
+    <div class="manuscript" id="manuscript">
+      <p class="manuscript-label">原稿 · 红笔标出来的地方</p>
+      <p class="manuscript-body" id="manuscript-body"></p>
+    </div>
+
     <div class="risky-box" id="risky-box">
       <span class="risky-key">最容易挨骂的一句</span>
       <p class="risky-quote" id="riskiest"></p>
@@ -177,9 +182,64 @@
     show(els.fallback);
   }
 
+  function escHtml(s) {
+    return String(s).replace(/[&<>"]/g, function (ch) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch];
+    });
+  }
+
+  function renderManuscript(text, issues) {
+    var body = document.getElementById('manuscript-body');
+    var box = document.getElementById('manuscript');
+    if (!body || !box) return;
+    if (!text || !issues || !issues.length) { hide(box); return; }
+
+    var marks = [];
+    issues.forEach(function (it, i) {
+      var q = String(it.quote || '').replace(/^「|」$/g, '').trim();
+      if (!q) return;
+      var pos = text.indexOf(q);
+      if (pos >= 0) marks.push({ start: pos, end: pos + q.length, idx: i });
+    });
+    marks.sort(function (a, b) { return a.start - b.start; });
+
+    var merged = [];
+    marks.forEach(function (m) {
+      var last = merged[merged.length - 1];
+      if (last && m.start <= last.end) {
+        last.end = Math.max(last.end, m.end);
+        last.ids.push(m.idx);
+      } else {
+        merged.push({ start: m.start, end: m.end, ids: [m.idx] });
+      }
+    });
+
+    if (!merged.length) { hide(box); return; }
+
+    var out = '';
+    var cursor = 0;
+    merged.forEach(function (m) {
+      out += escHtml(text.slice(cursor, m.start));
+      out += '<mark class="red-pen" data-i="' + m.ids.join(',') + '">' + escHtml(text.slice(m.start, m.end)) + '</mark>';
+      cursor = m.end;
+    });
+    out += escHtml(text.slice(cursor));
+    body.innerHTML = out;
+    show(box);
+
+    body.querySelectorAll('mark.red-pen').forEach(function (mk) {
+      mk.addEventListener('click', function () {
+        var first = (mk.getAttribute('data-i') || '').split(',')[0];
+        var card = document.querySelector('.issue[data-i="' + first + '"]');
+        if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+    });
+  }
+
   function render(data, chars) {
     var issues = (data && data.issues) || [];
     var riskiest = ((data && data.riskiest) || '').trim();
+    renderManuscript(els.text.value, issues);
 
     if (riskiest) {
       els.riskiest.textContent = '「' + riskiest + '」';
@@ -194,8 +254,9 @@
       var ok = el('p', 'issue-empty', '这一段没挑出明显站不住脚的地方。真要发的话，注意别把个例说成普遍现象就行。');
       els.issues.appendChild(ok);
     } else {
-      issues.forEach(function (it) {
+      issues.forEach(function (it, idx) {
         var card = el('div', 'issue');
+        card.setAttribute('data-i', String(idx));
         var head = el('div', 'issue-head');
         head.appendChild(el('span', 'issue-type', it.type));
         card.appendChild(head);

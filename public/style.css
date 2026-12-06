@@ -1463,3 +1463,191 @@ body.quiz #auth-slot { margin-left: 4px; }
   flex-direction: column;
   gap: 6px;
 }
+/* ── 工具箱本体：深色入口页，白卡像展品 ─────────────────── */
+body.tools-page {
+  background:
+    radial-gradient(1200px 700px at 16% -6%, rgba(37, 99, 235, .20) 0%, rgba(5, 7, 15, 0) 62%),
+    radial-gradient(1000px 620px at 86% 10%, rgba(124, 58, 237, .14) 0%, rgba(5, 7, 15, 0) 60%),
+    linear-gradient(180deg, #080c18 0%, #05070f 55%, #04060c 100%);
+  color: #e8eefb;
+}
+
+body.tools-page .tool-hero h1 { color: #f8fafc; }
+body.tools-page .tool-hero .sub { color: rgba(206, 220, 245, .74); }
+body.tools-page .tool-hero .sub2 { color: rgba(186, 202, 232, .52); }
+
+body.tools-page .tool-stats {
+  color: rgba(180, 196, 226, .55);
+  border-bottom-color: rgba(255, 255, 255, .08);
+}
+
+body.tools-page .tool-stats b { color: #e8eefb; }
+
+body.tools-page .tool-card {
+  box-shadow: 0 18px 42px rgba(0, 0, 0, .5);
+}
+
+body.tools-page .tool-card:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 28px 60px rgba(0, 0, 0, .62);
+  border-color: rgba(255, 255, 255, .16);
+}
+
+body.tools-page .foot {
+  color: rgba(188, 204, 232, .62);
+  border-top-color: rgba(255, 255, 255, .1);
+}
+
+body.tools-page .foot h3 { color: #f8fafc; }
+body.tools-page .foot dt { color: #e8eefb; }
+/* 工具箱本体页：hero 不能再用白底，要和夜空连成一片 */
+body.tools-page .hero {
+  background: transparent;
+  border-bottom: 1px solid rgba(255, 255, 255, .08);
+}
+
+body.tools-page .hero h1 { color: #f8fafc; }
+body.tools-page .hero .tagline { color: rgba(206, 220, 245, .76); }
+body.tools-page .hero .sub { color: rgba(186, 202, 232, .52); }
+/* 深色页里的白卡要保留自己的深色文字 */
+body.tools-page .tool-card { color: #101828; }
+body.tools-page .tool-card h3 { color: #101828; }
+body.tools-page .tool-card p { color: #475467; }
+body.tools-page .tool-card .tool-open { color: #2563eb; }
+body.tools-page .tool-card .tool-tag { color: #067647; }
+/* ── 扫描台：把贴进来的字摊在工作台上，一道光扫过去 ───────── */
+.scan-stage {
+  position: relative;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #fbfcfe;
+  border: 1px solid #e5eaf2;
+  padding: 14px 16px;
+  margin-bottom: 16px;
+  max-height: 190px;
+}
+
+.scan-text {
+  font-size: 13.5px;
+  line-height: 1.85;
+  color: #98a2b3;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 160px;
+  overflow: hidden;
+}
+
+.scan-beam {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 64px;
+  top: -64px;
+  pointer-events: none;
+  background: linear-gradient(180deg,
+    rgba(37, 99, 235, 0) 0%,
+    rgba(37, 99, 235, .10) 55%,
+    rgba(37, 99, 235, .30) 100%);
+  border-bottom: 2px solid rgba(37, 99, 235, .65);
+  box-shadow: 0 8px 24px rgba(37, 99, 235, .18);
+  animation: scanSweep 1.7s cubic-bezier(.45, .05, .55, .95) infinite;
+}
+
+@keyframes scanSweep {
+  0% { top: -64px; }
+  100% { top: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scan-beam { animation: none; top: 40%; }
+}
+/* 等待态改成上下两段：上面扫描台，下面看山 + 提示 */
+.panel.waiting {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  align-items: center;
+  gap: 4px 16px;
+}
+
+.panel.waiting .scan-stage {
+  grid-column: 1 / -1;
+  margin-bottom: 14px;
+}
+
+.panel.waiting .kanshan {
+  grid-column: 1;
+  justify-self: start;
+}
+
+.panel.waiting .waiting-body {
+  grid-column: 2;
+  text-align: left;
+}
+/* ── 红笔批改：把原稿铺成稿纸，挑出来的句子直接划红 ───────── */
+.manuscript {
+  background: #fffdf7;
+  border: 1px solid #efe6d3;
+  border-radius: 12px;
+  padding: 18px 20px;
+  margin-bottom: 16px;
+}
+
+.manuscript-label {
+  margin: 0 0 10px;
+  font-size: 12.5px;
+  letter-spacing: .06em;
+  color: #a08b5f;
+}
+
+.manuscript-body {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 2;
+  color: #3f3a2f;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.manuscript-body mark.red-pen {
+  background: linear-gradient(180deg, transparent 62%, rgba(239, 68, 68, .26) 62%);
+  color: inherit;
+  border-bottom: 2px solid rgba(220, 38, 38, .5);
+  padding: 0 1px 1px;
+  cursor: pointer;
+  transition: background .15s ease;
+}
+
+.manuscript-body mark.red-pen:hover {
+  background: linear-gradient(180deg, transparent 48%, rgba(239, 68, 68, .4) 48%);
+}
+/* ── 牌桌：各方的说法像摊在桌上的牌，轻微错开 ─────────────── */
+body.views .camps {
+  position: relative;
+  padding: 20px 18px;
+  border-radius: 18px;
+  background:
+    radial-gradient(120% 90% at 50% -10%, rgba(8, 145, 178, .07) 0%, rgba(8, 145, 178, 0) 62%),
+    linear-gradient(180deg, #f4f8fa 0%, #eef4f7 100%);
+  border: 1px solid rgba(8, 145, 178, .14);
+}
+
+body.views .camp {
+  transform: rotate(-.35deg);
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+
+body.views .camp:nth-child(even) {
+  transform: rotate(.3deg);
+}
+
+body.views .camp:hover {
+  transform: rotate(0deg) translateY(-3px);
+  box-shadow: 0 16px 34px rgba(15, 23, 42, .12);
+}
+
+@media (max-width: 720px) {
+  body.views .camp,
+  body.views .camp:nth-child(even) {
+    transform: none;
+  }
+}
