@@ -50,37 +50,65 @@ function parsePasted(text) {
     .replace(/\u00a0/g, ' ')
     .slice(0, MAX_TOTAL);
 
+  // 知乎复制出来的评论区是一行一样：作者名 / 内容 / 时间地点 / 「回复」 / 点赞数。
+  // 这些行单独看都像「评论」，混进来就会把整页噪声当成发言——先认出来再跳过。
+  const META_PATTERNS = [
+    /^(赞同|回复|举报|展开|收起|分享|更多|点赞|踩|查看全部|作者|编辑|删除)\s*\d*$/,
+    /^\d+\s*条回复$/,
+    /^\d+\s*(人赞同|人赞|赞同|赞)$/,
+    /^\d{1,5}$/,                                   // 纯点赞数
+    /^\d{1,2}-\d{1,2}(\s*·\s*\S+)?$/,             // 11-13 · 四川
+    /^\d{4}-\d{2}-\d{2}(\s*·\s*\S+)?$/,
+    /^(刚刚|\d+\s*分钟前|\d+\s*小时前|昨天|前天)(\s*·\s*\S+)?$/,
+    /^\d{1,2}月\d{1,2}日(\s*·\s*\S+)?$/,
+    /^发布于\s*\S+$/,
+    /^(IP\s*属地|来自)\s*[:：]?\s*\S+$/i
+  ];
+
+  const isMeta = (line) => META_PATTERNS.some((re) => re.test(line));
+
+  // 短、无标点句的行，大概率是作者昵称，不是评论正文
+  const looksLikeAuthor = (line) =>
+    line.length <= 14 && !/[。！？，、；：,.!?;:]/.test(line) && !/^\d/.test(line);
+
   const out = [];
+  let pendingAuthor = '';
+
   for (const rawLine of raw.split('\n')) {
     const line0 = rawLine.trim();
     if (!line0) continue;
+    if (isMeta(line0)) continue;
 
-    // 界面词必须在「去前导符号」之前过滤，否则「3 条回复」会先被削成「条回复」而漏掉
-    if (/^(赞同|回复|举报|展开|收起|分享|更多|点赞|踩|查看全部|作者|编辑|删除)\s*\d*$/.test(line0)) continue;
-    if (/^\d+\s*条回复$/.test(line0)) continue;
-    if (/^\d+\s*(人赞同|人赞|赞同|赞)$/.test(line0)) continue;
-
-    // 只在确实是列表符号时才去前导：要么是符号，要么是「数字+标点」。
-    // 不能用 [\d]+ 一概去掉，否则「2023 年的数据」会被削成「年的数据」，真实内容丢失。
     const line = line0.replace(/^(?:[-•·*]\s*|\d{1,3}[.、)]\s*)/, '').trim();
     if (!line) continue;
+    if (isMeta(line)) continue;
 
-    let author = '';
-    let content = line;
-
+    // 「昵称：内容」能一次拆开就直接用
     const m = line.match(/^([^：:]{1,20})[：:]\s*(.+)$/);
     if (m && !/^https?$/i.test(m[1])) {
-      author = m[1].trim();
-      content = m[2].trim();
+      out.push({
+        author: m[1].trim(),
+        content: m[2].trim().slice(0, MAX_ONE),
+        likes: null,
+        createdAt: null
+      });
+      pendingAuthor = '';
+      if (out.length >= MAX_COMMENTS) break;
+      continue;
     }
 
-    if (!content) continue;
+    if (looksLikeAuthor(line)) {
+      pendingAuthor = line;
+      continue;
+    }
+
     out.push({
-      author,
-      content: content.slice(0, MAX_ONE),
+      author: pendingAuthor,
+      content: line.slice(0, MAX_ONE),
       likes: null,
       createdAt: null
     });
+    pendingAuthor = '';
     if (out.length >= MAX_COMMENTS) break;
   }
   return out;
