@@ -121,7 +121,7 @@
 
   function showButton(x, y) {
     var s = hostSize();
-    var bx = Math.min(Math.max(x, 90), s.vw - 90);
+    var bx = Math.min(Math.max(x, 56), Math.max(56, s.vw - 246));
     var by = y - 12;
     if (by < 56) by = 56;
     btnEl.style.left = bx + 'px';
@@ -151,7 +151,11 @@
   function runScan() {
     hidePanel();
     var list = collectComments();
-    placePanel(window.innerWidth - 210, Math.max(90, window.innerHeight - 340));
+    var sel = window.getSelection();
+    var rect = sel && sel.rangeCount ? sel.getRangeAt(0).getBoundingClientRect() : null;
+    var cx = rect ? rect.left + rect.width / 2 : window.innerWidth / 2;
+    var cy = rect ? rect.bottom : Math.max(80, window.innerHeight / 2 - 140);
+    placePanel(cx, cy);
     panelEl.classList.add('on');
     if (list.length < 3) {
       panelEl.querySelector('.q-body').innerHTML =
