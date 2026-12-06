@@ -34,6 +34,11 @@
       '  box-shadow:0 8px 24px rgba(2,6,23,.35);transform:translate(-50%,-100%);}',
       '.q-btn:hover{background:#1e293b}',
       '.q-btn.on{display:flex}',
+      '.q-scan{position:fixed;right:22px;bottom:22px;display:flex;align-items:center;gap:6px;padding:8px 14px;',
+      '  background:#4c1d95;color:#fff;border:none;border-radius:999px;cursor:pointer;',
+      '  font:600 12.5px/1.2 "PingFang SC","Microsoft YaHei",system-ui,sans-serif;',
+      '  box-shadow:0 10px 26px rgba(76,29,149,.38);opacity:.92}',
+      '.q-scan:hover{background:#5b21b6;opacity:1}',
       '.q-btn-comments{background:#4c1d95}',
       '.q-btn-comments:hover{background:#5b21b6}',
       '.q-mark{width:18px;height:18px;border-radius:6px;background:#2563eb;display:flex;',
@@ -65,6 +70,7 @@
       '</style>',
       '<button class="q-btn q-btn-inspect" type="button"><span class="q-mark">守</span><span>查这句</span></button>',
       '<button class="q-btn q-btn-comments" type="button"><span class="q-mark">评</span><span>看评论</span></button>',
+      '<button class="q-scan" type="button" title="扫这一页的评论区"><span class="q-mark">扫</span><span>扫评论</span></button>',
       '<div class="q-panel">',
       '  <button class="q-close" type="button">✕</button>',
       '  <div class="q-body"></div>',
@@ -88,6 +94,14 @@
         e.preventDefault();
         e.stopPropagation();
         runComments();
+      });
+    }
+    var scanBtn = root.querySelector('.q-scan');
+    if (scanBtn) {
+      scanBtn.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        runScan();
       });
     }
   }
@@ -126,7 +140,24 @@
     var rect = sel && sel.rangeCount ? sel.getRangeAt(0).getBoundingClientRect() : { left: 200, top: 200, width: 0, bottom: 200 };
     placePanel(rect.left + rect.width / 2, rect.bottom);
     panelEl.classList.add('on');
+    requestComments(currentText);
+  }
 
+  function runScan() {
+    hidePanel();
+    var list = collectComments();
+    placePanel(window.innerWidth - 210, Math.max(90, window.innerHeight - 340));
+    panelEl.classList.add('on');
+    if (list.length < 3) {
+      panelEl.querySelector('.q-body').innerHTML =
+        '<p class="q-err">没在这个页面上找到评论区。</p>' +
+        '<p class="q-note">先往下滚动让评论加载出来（必要时点一下「查看全部评论」或「展开更多回复」），再点一次「扫评论」。实在不行就手动选中几条评论复制。</p>';
+      return;
+    }
+    requestComments(list.join('\n'));
+  }
+
+  function requestComments(text) {
     var body = panelEl.querySelector('.q-body');
     body.innerHTML = '<p class="q-loading"><span class="q-spin"></span>正在数这些人…</p>';
 
@@ -136,7 +167,7 @@
     fetch(COMMENT_API, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text: currentText }),
+      body: JSON.stringify({ text: text }),
       signal: ctrl.signal
     })
       .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
@@ -152,6 +183,43 @@
           : '没连上服务：' + (err && err.message ? err.message : '网络错误');
         body.innerHTML = '<p class="q-err">' + esc(why) + '</p>';
       });
+  }
+
+  // 从当前页面里把评论区捞出来：多套选择器兜底，捞不到就空手返回
+  function collectComments() {
+    var selectors = [
+      '[data-testid="comment-item"]',
+      '.CommentItemV2',
+      '.CommentItem',
+      '[class*="CommentItem"]',
+      '[class*="comment-item"]',
+      '[class*="CommentList"] > div',
+      '.CommentContent'
+    ];
+    var nodes = [];
+    for (var s = 0; s < selectors.length; s += 1) {
+      var found = document.querySelectorAll(selectors[s]);
+      if (found.length >= 3) {
+        nodes = Array.prototype.slice.call(found, 0, 90);
+        break;
+      }
+    }
+    var out = [];
+    var seen = {};
+    for (var i = 0; i < nodes.length && out.length < 80; i += 1) {
+      var el = nodes[i];
+      var textEl = el.querySelector('[class*="Content"], [class*="content"]') || el;
+      var authorEl = el.querySelector('[class*="Author"], [class*="author"], [class*="Name"]');
+      var text = String(textEl.textContent || '').replace(/\s+/g, ' ').trim();
+      if (text.length < 4) continue;
+      var author = authorEl ? String(authorEl.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 18) : '';
+      if (author && text.indexOf(author) === 0) text = text.slice(author.length).trim();
+      var key = text.slice(0, 40);
+      if (seen[key]) continue;
+      seen[key] = 1;
+      out.push((author ? author + '：' : '') + text.slice(0, 220));
+    }
+    return out;
   }
 
   function renderComments(body, data, fallback) {
