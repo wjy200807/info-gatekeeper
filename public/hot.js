@@ -256,7 +256,7 @@ function renderTopics() {
   els.branches.innerHTML = '';
 
   // 一颗小星 = 一条回答，最多挂 8 颗
-  state.topics = pickRandom(state.topicAll, 8);
+  state.topics = pickRandom(state.topicAll, state.width && state.width < 720 ? 5 : 8);
   const answers = state.topics;
   const count = answers.length;
   if (!count) return;

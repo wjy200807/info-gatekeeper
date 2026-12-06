@@ -566,3 +566,31 @@ body.hot .topbar {
 
 /* 顶栏和夜空要连成一片，不能露出浅色底 */
 body.hot { background: #05070f; }
+
+
+/* 窄屏：小星标签别挤成一团 */
+@media (max-width: 720px) {
+  .topic-star .topic-label {
+    width: 96px;
+    top: 15px;
+    font-size: 10.5px;
+    line-height: 1.4;
+    max-height: 30px;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    opacity: .62;
+  }
+
+  .hot-star .star-label {
+    width: 152px;
+    font-size: 12.5px;
+    line-height: 1.42;
+  }
+
+  .cluster-title {
+    font-size: 15px;
+    padding: 0 18px;
+  }
+}

@@ -2832,3 +2832,36 @@ body.cover-page .cover-arrow::before {
 @media (prefers-reduced-motion: reduce) {
   .cover-net { animation: none; }
 }
+
+
+/* ── 返回工具箱按钮：手机上也要一眼看见 ─────────────────── */
+.topbar .top-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 34px;
+  padding: 6px 13px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .09);
+  border: 1px solid rgba(255, 255, 255, .18);
+  color: #e8f0ff;
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background .15s, border-color .15s;
+}
+
+.topbar .top-link:hover {
+  background: rgba(255, 255, 255, .16);
+  border-color: rgba(255, 255, 255, .3);
+  color: #fff;
+}
+
+@media (max-width: 560px) {
+  .topbar .top-link {
+    min-height: 38px;
+    padding: 8px 14px;
+    font-size: 13.5px;
+  }
+}
