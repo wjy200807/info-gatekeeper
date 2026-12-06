@@ -2558,3 +2558,53 @@ body.views .vs-note { color: rgba(190, 172, 148, .6); }
     border-radius: 16px;
   }
 }
+/* 稿纸上的标签要用深色，浅棕在米白纸上等于看不见 */
+body.draft-page .manuscript-label {
+  color: #8a5a2b;
+  letter-spacing: .04em;
+}
+
+body.draft-page .risky-box {
+  background: #fdf3e3;
+  border-color: #e8c9a0;
+}
+
+body.draft-page .risky-key {
+  color: #a0450a;
+}
+
+body.draft-page .risky-quote {
+  color: #6b2f10;
+}
+
+body.draft-page .issue-label.is-why { color: #a0450a; }
+body.draft-page .issue-label.is-fix { color: #166534; }
+body.draft-page .issue-label { font-weight: 600; }
+/* 稿纸上的「试试这段稿子」按钮别用白底浅字 */
+body.draft-page .btn-sample,
+body.draft-page .draft-sample {
+  background: #f6efe2;
+  border: 1px solid #d8c3a0;
+  color: #6b4a24;
+}
+
+body.draft-page .btn-sample:hover,
+body.draft-page .draft-sample:hover {
+  background: #efe3cd;
+  border-color: #c2a377;
+}
+
+body.draft-page .counter { color: #8a7a63; }
+
+body.draft-page .draft-actions .draft-demo {
+  background: #f6efe2;
+  border: 1px solid #d8c3a0;
+  color: #6b4a24;
+  font-size: 14px;
+}
+
+body.draft-page .draft-actions .draft-demo:hover {
+  background: #efe3cd;
+  border-color: #c2a377;
+  color: #4a3216;
+}
