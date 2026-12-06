@@ -211,7 +211,14 @@ function render(result, fallback, related, fallbackReason) {
 }
 
 // ── 知乎对照讨论（只在使用固定示例时出现）────────────
-function renderRelated(result, related) {
+function renderRelated(result, related, from) {
+  const noteEl = $('related-note');
+  if (noteEl) {
+    const isPreset = from === 'preset' || Boolean(activeSampleId);
+    noteEl.textContent = isPreset
+      ? '以下为预存示例，用于展示对照能力；数据通过知乎开放平台搜索能力预先采集，非实时检索。'
+      : '以下是知乎上围绕这个话题的其他讨论，点开能看全文。';
+  }
   const block = $('related-block');
   const list = $('related');
 

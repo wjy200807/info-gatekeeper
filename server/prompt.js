@@ -80,7 +80,8 @@ const SYSTEM_PROMPT = `你是「信息守门员」，帮普通读者判断一段
   "credibility": 从 [${CREDIBILITY.join('、')}] 中选一个,
   "reminder": "一句话提醒，不超过 40 字",
   "reasons": ["依据一", "依据二", "依据三"],
-  "signals": 从 [${SIGNALS.join('、')}] 中选 0 到 3 个
+  "signals": 从 [${SIGNALS.join('、')}] 中选 0 到 3 个,
+  "searchKeyword": "能概括这段内容话题的知乎搜索词，8 到 16 字，只写关键词、不加标点，用于找相关讨论"
 }`;
 
 function buildUserPrompt(text) {
@@ -111,7 +112,11 @@ function normalize(raw) {
       : [],
     signals: Array.isArray(raw && raw.signals)
       ? raw.signals.filter((s) => SIGNALS.includes(s)).slice(0, 3)
-      : []
+      : [],
+    searchKeyword:
+      typeof (raw && raw.searchKeyword) === 'string'
+        ? raw.searchKeyword.trim().replace(/[\s"'，。！？、]+/g, ' ').slice(0, 30)
+        : ''
   };
 
   out.state = STATE_MAP[out.credibility] || 'unknown';

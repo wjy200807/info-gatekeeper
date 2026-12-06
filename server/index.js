@@ -227,8 +227,8 @@ async function handleAnalyze(req, res) {
     });
   }
 
-  // 对照讨论只绑定固定样本，用户自行输入不展示，避免话题错配
-  const related = zhihuSources.forSample(sampleId);
+  // 固定样本用预存对照；用户自己贴的内容，用模型给出的关键词去知乎真搜一次
+  let related = zhihuSources.forSample(sampleId);
 
   // 未配置 Key：走预置结果，保证本地与演示链路完整
   if (!API_KEY) {
@@ -244,6 +244,24 @@ async function handleAnalyze(req, res) {
   dailyCount += 1;
   try {
     const result = await callModel(text);
+    if (!related.length && result.searchKeyword) {
+      try {
+        const found = await zhihuSearch.search(result.searchKeyword, 3);
+        if (found && found.ok && Array.isArray(found.answers) && found.answers.length) {
+          related = found.answers.slice(0, 3).map((a) => ({
+            title: a.title,
+            type: a.contentType || '回答',
+            author: a.author,
+            authorBadge: a.authorBadge,
+            votes: a.votes,
+            url: a.url,
+            excerpt: a.excerpt
+          }));
+        }
+      } catch (_) {
+        // 检索失败不影响主结果
+      }
+    }
     return sendJson(res, 200, { ok: true, fallback: false, result, related });
   } catch (err) {
     // 不透传第三方错误详情，只在服务端留一行简短记录，不记用户正文
