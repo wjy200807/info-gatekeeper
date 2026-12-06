@@ -2608,3 +2608,40 @@ body.draft-page .draft-actions .draft-demo:hover {
   border-color: #c2a377;
   color: #4a3216;
 }
+
+/* ── 卡片内边距加宽：文字别贴着纸边 ─────────────────────────── */
+body.draft-page .card,
+body.check-page .card,
+body.views .card,
+body.check-page .panel {
+  padding: 30px 34px;
+}
+
+body.draft-page .issue {
+  padding: 20px 24px;
+}
+
+body.check-page .verdict {
+  padding: 26px 32px;
+}
+
+body.draft-page .paper-sheet {
+  padding: 30px 38px 26px;
+}
+
+@media (max-width: 720px) {
+  body.draft-page .card,
+  body.check-page .card,
+  body.views .card,
+  body.check-page .panel {
+    padding: 22px 20px;
+  }
+
+  body.draft-page .issue {
+    padding: 16px 16px;
+  }
+
+  body.draft-page .paper-sheet {
+    padding: 22px 20px 20px;
+  }
+}
