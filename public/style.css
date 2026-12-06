@@ -2865,3 +2865,41 @@ body.cover-page .cover-arrow::before {
     font-size: 13.5px;
   }
 }
+
+
+/* 窄屏顶栏：别把按钮挤到看不见 */
+@media (max-width: 620px) {
+  .topbar-inner {
+    flex-wrap: nowrap;
+    gap: 10px;
+    padding-top: 11px;
+    padding-bottom: 11px;
+  }
+
+  .brand-name {
+    font-size: 14px;
+    white-space: nowrap;
+    max-width: 8.4em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .brand-right {
+    flex-wrap: nowrap;
+    gap: 8px;
+    flex: 0 0 auto;
+  }
+
+  .topbar .top-link {
+    padding: 7px 11px;
+    font-size: 12.5px;
+    min-height: 36px;
+  }
+
+  .topbar .auth-login,
+  .topbar .auth-btn {
+    padding: 7px 12px;
+    font-size: 12.5px;
+    min-height: 36px;
+  }
+}
