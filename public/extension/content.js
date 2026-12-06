@@ -131,7 +131,7 @@
     body.innerHTML = '<p class="q-loading"><span class="q-spin"></span>正在数这些人…</p>';
 
     var ctrl = new AbortController();
-    var timer = setTimeout(function () { ctrl.abort(); }, 40000);
+    var timer = setTimeout(function () { ctrl.abort(); }, 95000);
 
     fetch(COMMENT_API, {
       method: 'POST',
@@ -147,7 +147,10 @@
       })
       .catch(function (err) {
         clearTimeout(timer);
-        body.innerHTML = '<p class="q-err">没连上服务，稍后再试。</p>';
+        var why = err && err.name === 'AbortError'
+          ? '这一次算得太慢（超过 95 秒），再点一次试试。'
+          : '没连上服务：' + (err && err.message ? err.message : '网络错误');
+        body.innerHTML = '<p class="q-err">' + esc(why) + '</p>';
       });
   }
 
