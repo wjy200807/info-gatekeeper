@@ -14,7 +14,6 @@
   var host = null;
   var root = null;
   var btnEl = null;
-  var commentBtnEl = null;
   var scanBtnEl = null;
   var panelEl = null;
   var currentText = '';
@@ -67,7 +66,6 @@
       '@keyframes s{to{transform:rotate(1turn)}}',
       '</style>',
       '<button class="q-btn q-btn-inspect" type="button"><span class="q-mark">守</span><span>查这句</span></button>',
-      '<button class="q-btn q-btn-comments" type="button"><span class="q-mark">评</span><span>看评论</span></button>',
       '<button class="q-btn q-btn-scan" type="button"><span class="q-mark">扫</span><span>扫评论</span></button>',
       '<div class="q-panel">',
       '  <button class="q-close" type="button">✕</button>',
@@ -77,7 +75,6 @@
 
     document.documentElement.appendChild(host);
     btnEl = root.querySelector('.q-btn-inspect');
-    commentBtnEl = root.querySelector('.q-btn-comments');
     panelEl = root.querySelector('.q-panel');
     root.querySelector('.q-close').addEventListener('click', hidePanel);
     btnEl.addEventListener('mousedown', function (e) { e.preventDefault(); });
@@ -86,14 +83,6 @@
       e.stopPropagation();
       runAnalyze();
     });
-    if (commentBtnEl) {
-      commentBtnEl.addEventListener('mousedown', function (e) { e.preventDefault(); });
-      commentBtnEl.addEventListener('click', function (e) {
-        e.preventDefault();
-        e.stopPropagation();
-        runComments();
-      });
-    }
     scanBtnEl = root.querySelector('.q-btn-scan');
     if (scanBtnEl) {
       scanBtnEl.addEventListener('mousedown', function (e) { e.preventDefault(); });
@@ -107,7 +96,6 @@
 
   function hideButton() {
     if (btnEl) btnEl.classList.remove('on');
-    if (commentBtnEl) commentBtnEl.classList.remove('on');
     if (scanBtnEl) scanBtnEl.classList.remove('on');
   }
 
@@ -127,50 +115,11 @@
     btnEl.style.left = bx + 'px';
     btnEl.style.top = by + 'px';
     btnEl.classList.add('on');
-    if (commentBtnEl) {
-      commentBtnEl.style.left = (bx + 96) + 'px';
-      commentBtnEl.style.top = by + 'px';
-      commentBtnEl.classList.add('on');
-    }
     if (scanBtnEl) {
-      scanBtnEl.style.left = (bx + 192) + 'px';
+      scanBtnEl.style.left = (bx + 96) + 'px';
       scanBtnEl.style.top = by + 'px';
       scanBtnEl.classList.add('on');
     }
-  }
-
-  function runComments() {
-    hideButton();
-    var sel = window.getSelection();
-    var rect = sel && sel.rangeCount ? sel.getRangeAt(0).getBoundingClientRect() : { left: 200, top: 200, width: 0, bottom: 200 };
-    var text = String(sel ? sel.toString() : '').trim();
-    placePanel(rect.left + rect.width / 2, rect.bottom);
-    panelEl.classList.add('on');
-    if (text.length < MIN_CHARS) {
-      panelEl.querySelector('.q-body').innerHTML =
-        '<p class="q-err">选中的字太少（不到 ' + MIN_CHARS + ' 个字）。</p>' +
-        '<p class="q-note">用鼠标把几条评论一起选上，再点「看评论」；或者直接点「扫评论」让它自己抓整页。</p>';
-      return;
-    }
-    requestComments(text.slice(0, 8000));
-  }
-
-  function runScan() {
-    hidePanel();
-    var list = collectComments();
-    var sel = window.getSelection();
-    var rect = sel && sel.rangeCount ? sel.getRangeAt(0).getBoundingClientRect() : null;
-    var cx = rect ? rect.left + rect.width / 2 : window.innerWidth / 2;
-    var cy = rect ? rect.bottom : Math.max(80, window.innerHeight / 2 - 140);
-    placePanel(cx, cy);
-    panelEl.classList.add('on');
-    if (list.length < 3) {
-      panelEl.querySelector('.q-body').innerHTML =
-        '<p class="q-err">没在这个页面上找到评论区。</p>' +
-        '<p class="q-note">先往下滚动让评论加载出来（必要时点一下「查看全部评论」或「展开更多回复」），再点一次「扫评论」。实在不行就手动选中几条评论复制。</p>';
-      return;
-    }
-    requestComments(list.join('\n'));
   }
 
   function requestComments(text) {
