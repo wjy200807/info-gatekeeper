@@ -2725,3 +2725,16 @@ body.draft-page .paper-sheet {
   .ext-banner-head { flex-wrap: wrap; gap: 10px; }
   .ext-banner-btn { margin-left: 0; width: 100%; text-align: center; }
 }
+
+
+/* 第六件：问对问题 */
+.thumb-f {
+  background:
+    radial-gradient(120px 90px at 30% 24%, rgba(147, 197, 253, .42) 0%, rgba(147, 197, 253, 0) 72%),
+    radial-gradient(100px 80px at 76% 72%, rgba(56, 189, 248, .34) 0%, rgba(56, 189, 248, 0) 72%),
+    linear-gradient(155deg, #0e2a52 0%, #071428 100%);
+}
+
+.thumb-f .thumb-glyph {
+  text-shadow: 0 3px 16px rgba(0, 0, 0, .6), 0 0 30px rgba(147, 197, 253, .5);
+}

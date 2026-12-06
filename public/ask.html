@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>问对问题 · 知乎信息工具箱</title>
+<meta name="description" content="把脑子里那句糊的话，改成三个问得清楚的问法。不回答你，只帮你把问题擦亮。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f172a'/%3E%3Ctext x='16' y='22' font-size='17' text-anchor='middle' fill='%2360a5fa'%3E问%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./ask.css">
+</head>
+<body class="tool-page ask-page">
+
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="./index.html">
+      <span class="brand-mark">守</span>
+      <span class="brand-name">知乎信息工具箱</span>
+    </a>
+    <div class="brand-right">
+      <span class="brand-sub">AI × 知识与探索</span>
+      <button id="records-open" class="records-open" type="button" hidden>我的记录</button>
+      <div id="auth-slot" class="auth-slot"></div>
+      <a class="top-link" href="./tools.html">← 返回工具箱</a>
+    </div>
+  </div>
+  <div id="auth-error" class="auth-notice is-error" hidden></div>
+  <div id="auth-mock-tip" class="auth-notice is-tip" hidden>
+    当前是演示登录（未配置知乎 OAuth 凭证），登录态与记录功能可用，但不会真的跳转知乎授权页。
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrap">
+    <div class="ask-ghost" aria-hidden="true">
+      <img class="ask-ghost-img" src="./kanshan/sway320.webp" alt="">
+      <svg class="ask-ghost-mark" viewBox="0 0 48 48" fill="none">
+        <circle cx="24" cy="24" r="17" stroke="#93c5fd" stroke-width="2.4" stroke-dasharray="4 5"/>
+        <path d="M16 24h16M24 16v16" stroke="#93c5fd" stroke-width="2.2" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <h1>问对问题</h1>
+    <p class="tagline">脑子里那句糊的话，先擦亮再问。</p>
+    <p class="sub">它不回答你，只把一句话改成三个问得清楚的问法。</p>
+  </div>
+</section>
+
+<main class="wrap">
+
+  <section class="ask-input-card">
+    <label class="ask-label" for="ask-input">你现在想问的是</label>
+    <textarea id="ask-input" class="ask-input" maxlength="200"
+      placeholder="随便写一句：我想知道 AI 会不会取代程序员 / 为什么现在年轻人都不换工作了 / 到底该不该考研"></textarea>
+    <div class="ask-actions">
+      <button id="ask-go" class="ask-go" type="button">把我的问题擦亮</button>
+      <button id="ask-sample" class="ask-sample" type="button">试试这句</button>
+      <span id="ask-count" class="ask-count"></span>
+    </div>
+  </section>
+
+  <section id="ask-stage" class="ask-stage" hidden>
+    <div class="mirror" id="mirror">
+      <div class="mirror-shine" aria-hidden="true"></div>
+      <p class="mirror-origin" id="mirror-origin"></p>
+      <p class="mirror-ack" id="mirror-ack"></p>
+      <ul class="mirror-list" id="mirror-list"></ul>
+      <p class="mirror-insight" id="mirror-insight" hidden></p>
+    </div>
+    <p class="ask-note" id="ask-note" hidden></p>
+  </section>
+
+  <section id="ask-loading" class="ask-loading" hidden>
+    <img class="ask-loading-img" src="./kanshan/idle320.webp" alt="">
+    <div>
+      <p class="ask-loading-title">正在把那句话拧干…</p>
+      <p class="ask-loading-sub">把模糊的、情绪的部分剥掉，留下真正想问的那件事。</p>
+    </div>
+  </section>
+
+  <section id="ask-error" class="ask-error" hidden>
+    <p id="ask-error-text"></p>
+  </section>
+
+  <footer class="wrap foot">
+    <h3>关于这件工具</h3>
+    <dl>
+      <dt>它做什么</dt>
+      <dd>把你随口的一句疑问，改写成三个更具体的问法，分别从「事实」「机制」「该怎么办」三个角度切入。
+        它不回答问题，也不替你做判断——提问的本事还是你的。</dd>
+
+      <dt>为什么这件事值得做</dt>
+      <dd>知乎上很多问题问得太大（「如何看待 AI」），大问题很难有人认真答；问得具体一点，答的人才知道从哪说起。
+        把一个糊问题擦亮，本身就是获取好答案的一半。</dd>
+
+      <dt>它怎么判断该从哪三个角度问</dt>
+      <dd>先看你这句里有没有具体的对象和时间，再看它是在问事实、问原因，还是在问选择。
+        如果原话太模糊，它会假定一个最可能的语境，并在最后一句「你真正想知道的可能是」里说明这个假定。</dd>
+
+      <dt>它不会做什么</dt>
+      <dd>不替你下结论，不评判你的问题好不好，不诱导你往某个立场问。三个问法只是三条路，走哪条由你定。</dd>
+
+      <dt>隐私</dt>
+      <dd>提交的内容只用于本次改写，服务端不保存原文。模型密钥只存放在服务端，页面代码里没有密钥。</dd>
+    </dl>
+    <p class="disclaim">
+      知乎黑客松 S3 参赛作品，非知乎官方产品。改写结果由 AI 生成，仅供参考。
+    </p>
+  </footer>
+
+</main>
+
+<section class="ext-banner">
+  <div class="ext-banner-head">
+    <span class="ext-banner-mark">扩</span>
+    <div>
+      <h3>装个扩展，在知乎网页里直接用</h3>
+      <p>选中一段话点「查这句」，判断该不该信；选中一整片评论点「看评论」，看这楼里谁在讲理、谁在复读。两个工具共用同一个扩展。</p>
+    </div>
+    <a class="ext-banner-btn" href="./gatekeeper-extension.zip" download>下载扩展（ZIP）</a>
+  </div>
+  <p class="ext-banner-steps">
+    解压后打开 <code>chrome://extensions</code>（或 <code>edge://extensions</code>）→ 打开「开发者模式」→ 点「加载已解压的扩展程序」→ 选解压出来的文件夹。
+    只支持电脑浏览器；手机端直接用上面的输入框。
+  </p>
+</section>
+
+<script src="./auth.js"></script>
+<script src="./ask.js"></script>
+</body>
+</html>

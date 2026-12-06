@@ -29,6 +29,7 @@ const views = require('./views');
 const draft = require('./draft');
 const hot = require('./hot');
 const quiz = require('./quiz');
+const ask = require('./ask');
 const comments = require('./comments');
 const zhihuComments = require('./zhihu-comments');
 
@@ -302,6 +303,34 @@ async function handleHot(req, res) {
 }
 
 // ── /api/hot/related：点开一颗星，看这个话题下面谁在说 ────
+async function handleAsk(req, res) {
+  if (req.method !== 'POST') {
+    return sendJson(res, 405, { ok: false, message: '请求方式不支持' });
+  }
+
+  let body = {};
+  try {
+    body = JSON.parse((await readBody(req)) || '{}') || {};
+  } catch (_) {
+    return sendJson(res, 400, { ok: false, message: '请求格式不正确' });
+  }
+  const raw = String((body && body.text) || '').trim();
+  if (!raw) return sendJson(res, 400, { ok: false, message: '先写一句你想问的话。' });
+  if (raw.length < ask.MIN_INPUT) return sendJson(res, 400, { ok: false, message: '太短了，再多写几个字。' });
+  if (raw.length > ask.MAX_INPUT) return sendJson(res, 400, { ok: false, message: `一次最多 ${ask.MAX_INPUT} 字，先写核心的那句。` });
+  if (!API_KEY) return sendJson(res, 503, { ok: false, error: 'no_key', message: '模型还没配置，暂时擦不亮。' });
+
+  try {
+    const out = await callModelRaw(ask.SYSTEM_PROMPT, ask.buildUserPrompt(raw));
+    const data = ask.normalize(out);
+    if (!data) return sendJson(res, 200, { ok: false, message: '这次没改写出来，再试一次。' });
+    return sendJson(res, 200, { ok: true, data });
+  } catch (err) {
+    const message = err && err.message === 'aborted' ? '模型这次超时了，再试一次。' : '模型这次没返回，再试一次。';
+    return sendJson(res, 200, { ok: false, message });
+  }
+}
+
 async function handleQuiz(req, res) {
   if (req.method !== 'GET') {
     return sendJson(res, 405, { ok: false, message: '请求方式不支持' });
@@ -770,6 +799,7 @@ const server = http.createServer((req, res) => {
   if (url === '/api/comments') return handleComments(req, res);
   if (url === '/api/hot') return handleHot(req, res);
   if (url === '/api/quiz') return handleQuiz(req, res);
+  if (url === '/api/ask') return handleAsk(req, res);
   if (url.startsWith('/api/hot/related')) return handleHotRelated(req, res);
   if (url === '/api/views/topics') {
     return sendJson(res, 200, { ok: true, topics: zhihuSources.topics() });
