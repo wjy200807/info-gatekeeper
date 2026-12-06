@@ -54,7 +54,7 @@
   padding: 13px 14px;
   border-radius: 10px;
   border: 1px solid rgba(150, 168, 200, 0.34);
-  background: rgba(12, 16, 30, 0.55);
+  background: #111827;
   color: #eaf1ff;
   caret-color: #7db2ff;
   font: inherit;
@@ -65,7 +65,16 @@
 .cm-textarea:focus {
   outline: none;
   border-color: #3b82f6;
+  background: #111827;
+  color: #eaf1ff;
   box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.16);
+}
+
+.cm-url:focus {
+  outline: none;
+  border-color: #3b82f6;
+  background: #111827;
+  color: #eaf1ff;
 }
 
 .cm-textarea::placeholder {
@@ -78,8 +87,8 @@
   padding: 11px 14px;
   border-radius: 10px;
   border: 1px solid rgba(128, 140, 160, 0.35);
-  background: rgba(127, 140, 160, 0.06);
-  color: inherit;
+  background: #111827;
+  color: #eaf1ff;
   font: inherit;
 }
 
