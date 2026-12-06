@@ -306,7 +306,7 @@ async function analyze() {
   } finally {
     clearTimeout(timer);
     el.analyze.disabled = false;
-    el.analyze.textContent = '看看该不该信';
+    el.analyze.textContent = '送进安检门';
   }
 }
 

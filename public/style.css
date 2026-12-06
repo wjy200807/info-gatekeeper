@@ -1873,10 +1873,7 @@ body.check-page { background: #05070f; }
 
 .verdict-more:hover { background: rgba(37, 99, 235, .32); }
 
-body.check-page .panel,
-body.check-page #result {
-  background: #fff;
-}
+/* 深色主题见下方 check-page 覆盖 */
 /* 安检门页：hero 也融进夜色 */
 body.check-page .hero {
   background: transparent;
@@ -1886,3 +1883,152 @@ body.check-page .hero {
 body.check-page .hero h1 { color: #f8fafc; }
 body.check-page .hero .tagline { color: rgba(206, 220, 245, .76); }
 body.check-page .hero .sub { color: rgba(186, 202, 232, .52); }
+/* ── 安检门整页深色主题：结果卡不再是白纸 ─────────────────── */
+body.check-page .panel,
+body.check-page .intake,
+body.check-page #result {
+  background: rgba(255, 255, 255, .035) !important;
+  border: 1px solid rgba(120, 170, 255, .16) !important;
+  color: #e8eefb;
+  backdrop-filter: blur(14px);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, .35);
+}
+
+body.check-page .try-label { color: rgba(186, 202, 232, .58); }
+
+body.check-page .sample-btn,
+body.check-page .chip {
+  background: rgba(255, 255, 255, .05);
+  border: 1px solid rgba(120, 170, 255, .22);
+  color: #cfe3ff;
+}
+
+body.check-page .sample-btn:hover,
+body.check-page .chip:hover {
+  background: rgba(37, 99, 235, .22);
+  border-color: rgba(120, 170, 255, .45);
+}
+
+body.check-page textarea {
+  background: rgba(4, 8, 16, .6);
+  border: 1px solid rgba(120, 170, 255, .2);
+  color: #e8eefb;
+}
+
+body.check-page textarea::placeholder { color: rgba(148, 163, 184, .55); }
+body.check-page .counter { color: rgba(148, 163, 184, .7); }
+
+body.check-page #result {
+  border-left: 5px solid transparent !important;
+  border-radius: 18px;
+}
+
+body.check-page #result.state-ok { border-left-color: #22c55e !important; }
+body.check-page #result.state-warn { border-left-color: #f59e0b !important; }
+body.check-page #result.state-alert { border-left-color: #ef4444 !important; }
+body.check-page #result.state-unknown { border-left-color: #94a3b8 !important; }
+
+body.check-page .result-head { border-bottom: 1px solid rgba(255, 255, 255, .08); }
+body.check-page .state-badge { background: rgba(255, 255, 255, .08); color: #e8eefb; }
+body.check-page .field-label { color: rgba(148, 163, 184, .7); }
+body.check-page .field-value { color: #f1f5f9; }
+body.check-page .fields { border-color: rgba(255, 255, 255, .08); }
+body.check-page .reasons-block h3,
+body.check-page .related-block h3 { color: rgba(206, 220, 245, .86); }
+body.check-page .reasons li { color: rgba(206, 220, 245, .8); }
+body.check-page .reason::before { background: rgba(96, 165, 250, .55); }
+body.check-page .signals .signal {
+  background: rgba(255, 255, 255, .06);
+  border: 1px solid rgba(255, 255, 255, .12);
+  color: #cbd5e1;
+}
+body.check-page .related-note { color: rgba(148, 163, 184, .62); }
+body.check-page .related-item {
+  background: rgba(255, 255, 255, .03);
+  border: 1px solid rgba(255, 255, 255, .07);
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+body.check-page .related-item a { color: #93c5fd; }
+body.check-page .fallback-note {
+  background: rgba(245, 158, 11, .12);
+  border: 1px solid rgba(245, 158, 11, .3);
+  color: #fcd34d;
+}
+body.check-page .foot dt { color: rgba(206, 220, 245, .8); }
+body.check-page .foot dd { color: rgba(148, 163, 184, .72); }
+body.check-page .foot h3 { color: #e8eefb; }
+
+/* 场景：地面网格 + 门后光 */
+.gateway::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 46px;
+  width: 620px;
+  height: 190px;
+  background:
+    repeating-linear-gradient(90deg, rgba(120, 170, 255, .16) 0 1px, transparent 1px 62px),
+    repeating-linear-gradient(0deg, rgba(120, 170, 255, .12) 0 1px, transparent 1px 34px);
+  transform: translateX(-50%) perspective(340px) rotateX(62deg);
+  transform-origin: bottom center;
+  opacity: .45;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 55%, #000 100%);
+  mask-image: linear-gradient(180deg, transparent 0%, #000 55%, #000 100%);
+}
+
+.gateway::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 26px;
+  width: 216px;
+  height: 176px;
+  transform: translateX(-50%);
+  border-radius: 110px 110px 0 0;
+  background: radial-gradient(60% 70% at 50% 62%, rgba(56, 189, 248, .16) 0%, rgba(56, 189, 248, 0) 72%);
+  pointer-events: none;
+}
+
+.gw-dust {
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(1.6px 1.6px at 22% 38%, rgba(160, 200, 255, .55) 50%, transparent 51%),
+    radial-gradient(1.4px 1.4px at 48% 66%, rgba(160, 200, 255, .4) 50%, transparent 51%),
+    radial-gradient(1.8px 1.8px at 74% 30%, rgba(160, 200, 255, .5) 50%, transparent 51%),
+    radial-gradient(1.4px 1.4px at 88% 58%, rgba(160, 200, 255, .35) 50%, transparent 51%);
+  animation: dustDrift 9s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+@keyframes dustDrift {
+  0% { transform: translate3d(0, 0, 0); opacity: .5; }
+  100% { transform: translate3d(12px, -10px, 0); opacity: .85; }
+}
+body.check-page .btn-sample {
+  background: rgba(255, 255, 255, .05);
+  border: 1px solid rgba(120, 170, 255, .22);
+  color: #cfe3ff;
+}
+
+body.check-page .btn-sample:hover {
+  background: rgba(37, 99, 235, .22);
+  border-color: rgba(120, 170, 255, .45);
+}
+
+body.check-page .btn-sample.is-active {
+  background: rgba(37, 99, 235, .3);
+  border-color: rgba(120, 170, 255, .6);
+  color: #fff;
+}
+
+body.check-page .signal-tag {
+  background: rgba(255, 255, 255, .06);
+  border: 1px solid rgba(255, 255, 255, .14);
+  color: #cbd5e1;
+}
+
+body.check-page .related-title { color: #93c5fd; }
+body.check-page .related-meta { color: rgba(148, 163, 184, .8); }
