@@ -2527,3 +2527,34 @@ body.views .vs-missing #missing { color: #3b2f24; }
 body.views .vs-rows .vs-key { color: rgba(206, 188, 164, .62); }
 body.views .vs-rows .vs-val { color: #f1e7d8; }
 body.views .vs-note { color: rgba(190, 172, 148, .6); }
+/* ── 边距放宽：手机上别贴边 ───────────────────────────────── */
+.wrap {
+  padding-left: 28px;
+  padding-right: 28px;
+}
+
+@media (max-width: 720px) {
+  .wrap {
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+
+  body.draft-page .paper-sheet,
+  body.check-page .gateway,
+  body.check-page .verdict,
+  body.views .round-table,
+  body.views .vs-rows,
+  body.views .vs-missing,
+  .card,
+  .panel {
+    margin-left: 2px;
+    margin-right: 2px;
+  }
+
+  .gateway,
+  .verdict,
+  .round-table,
+  .vs-missing {
+    border-radius: 16px;
+  }
+}
