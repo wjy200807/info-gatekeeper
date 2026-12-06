@@ -29,6 +29,8 @@ const views = require('./views');
 const draft = require('./draft');
 const hot = require('./hot');
 const quiz = require('./quiz');
+const comments = require('./comments');
+const zhihuComments = require('./zhihu-comments');
 
 // ── 读取 .env（仅本地开发；部署后环境变量由平台注入）──────
 (function loadEnv() {
@@ -561,6 +563,140 @@ async function handleDraft(req, res) {
   }
 }
 
+// ── 评论区侦查 ──────────────────────────────────────────
+//
+// 两种输入：
+//   1. text —— 用户把评论区粘贴进来（主路径，任何回答都能用）
+//   2. url  —— 自己内容的链接，走开放平台「本人内容评论」接口
+//
+// 开放平台没有「读任意一条回答评论区」的接口，所以 2 只对本人内容有效，
+// 这一点在页面上如实写明，不含糊过去。
+async function handleComments(req, res) {
+  if (req.method !== 'POST') {
+    return sendJson(res, 405, { ok: false, message: '请求方式不支持' });
+  }
+
+  let body = {};
+  try {
+    body = JSON.parse((await readBody(req)) || '{}') || {};
+  } catch (_) {
+    return sendJson(res, 400, { ok: false, message: '请求格式不正确' });
+  }
+
+  const text = String(body.text || '').trim();
+  const contentUrl = String(body.url || '').trim();
+  const question = String(body.question || '').trim().slice(0, 80);
+
+  let list = [];
+  let source = 'paste';
+
+  if (contentUrl) {
+    const url = zhihuComments.normalizeUrl(contentUrl);
+    if (!url) {
+      return sendJson(res, 400, {
+        ok: false,
+        message: '这个链接认不出来。需要知乎的回答、文章、想法或视频链接。'
+      });
+    }
+    const got = await zhihuComments.fetchComments(url, 50);
+    if (!got.ok) {
+      const hints = {
+        no_secret: '这个版本还没接上开放平台，先用粘贴的方式试试。',
+        not_mine: '开放平台只允许读你自己内容下面的评论。别人的回答请直接把评论区粘贴进来。',
+        denied: '这个接口还没开通权限，先用粘贴的方式试试。',
+        rate_limited: '请求太频繁了，稍等一会儿再试。',
+        quota_used: '今天这个接口的额度用完了，先用粘贴的方式试试。',
+        risk_rejected: '这次请求被风控拦了，稍后再试。',
+        bad_json: '开放平台返回的内容读不出来，稍后再试。',
+        network: '连开放平台超时了，稍后再试一次。'
+      };
+      return sendJson(res, 200, {
+        ok: true,
+        fallback: true,
+        fallbackReason: got.error,
+        source: 'api',
+        count: 0,
+        data: null,
+        message: hints[got.error] || '这次没取到评论，换粘贴的方式试试。'
+      });
+    }
+    list = comments.fromApiItems(got.items);
+    source = 'api';
+    if (!list.length) {
+      return sendJson(res, 200, {
+        ok: true,
+        fallback: true,
+        fallbackReason: 'empty_comments',
+        source,
+        count: 0,
+        data: null,
+        message: '这条内容下面还没有评论可以分析。'
+      });
+    }
+  } else {
+    if (text.length > comments.MAX_TOTAL) {
+      return sendJson(res, 400, {
+        ok: false,
+        message: `一次最多贴 ${comments.MAX_TOTAL} 字，先贴评论区的主体部分。`
+      });
+    }
+    list = comments.parsePasted(text);
+    if (list.length < 3) {
+      return sendJson(res, 400, {
+        ok: false,
+        message: '至少要 3 条评论才看得出门道，一行一条贴进来。'
+      });
+    }
+  }
+
+  const ip =
+    (req.headers['x-forwarded-for'] || '').split(',')[0].trim() ||
+    req.socket.remoteAddress ||
+    'unknown';
+
+  if (overDailyLimit()) {
+    return sendJson(res, 429, { ok: false, message: '今日体验名额已用完，明天再来看看。' });
+  }
+  if (overIpLimit(ip)) {
+    return sendJson(res, 429, { ok: false, message: '慢一点，稍等一会儿再试。' });
+  }
+
+  // 没有模型 Key 也不是全废：重复检测是本地算的，规则引擎还能给个粗分类
+  if (!API_KEY) {
+    return sendJson(res, 200, {
+      ok: true,
+      fallback: true,
+      fallbackReason: 'no_key',
+      source,
+      count: list.length,
+      data: comments.ruleBased(list)
+    });
+  }
+
+  dailyCount += 1;
+  try {
+    const raw = await callModelRaw(
+      comments.SYSTEM_PROMPT,
+      comments.buildUserPrompt(list, question)
+    );
+    const data = comments.normalize(raw, list);
+    return sendJson(res, 200, { ok: true, fallback: false, source, count: list.length, data });
+  } catch (err) {
+    const message = String((err && err.message) || '');
+    console.error('[comments] failed:', message);
+    // 模型挂了也把本地算出来的重复簇交出去，不要让用户白等
+    return sendJson(res, 200, {
+      ok: true,
+      fallback: true,
+      fallbackReason: 'upstream_error',
+      source,
+      count: list.length,
+      data: comments.ruleBased(list),
+      message: message.indexOf('429') >= 0 ? '模型那边排队了，这次只给出重复检测结果。' : '模型这次没返回，先给出本地重复检测结果。'
+    });
+  }
+}
+
 // ── 登录路由分发：统一捕获异常，避免未处理的 Promise 崩掉进程 ──
 function runAuth(req, res, url) {
   const parsed = new URL(req.url || '/', 'http://placeholder.local');
@@ -613,6 +749,7 @@ const server = http.createServer((req, res) => {
   if (url === '/api/analyze') return handleAnalyze(req, res);
   if (url === '/api/views') return handleViews(req, res);
   if (url === '/api/draft-check') return handleDraft(req, res);
+  if (url === '/api/comments') return handleComments(req, res);
   if (url === '/api/hot') return handleHot(req, res);
   if (url === '/api/quiz') return handleQuiz(req, res);
   if (url.startsWith('/api/hot/related')) return handleHotRelated(req, res);

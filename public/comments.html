@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>评论区侦查 · 知乎信息工具箱</title>
+<meta name="description" content="一条回答底下几十条评论，哪些是真在讨论、哪些是在吵架、哪些是复读刷量。把评论区贴进来，它分给你看。">
+<meta property="og:title" content="评论区侦查 · 知乎信息工具箱">
+<meta property="og:description" content="把评论区贴进来：谁在讲理、谁在骂人、哪几条是复读。重复由本地算法算出相似度，不是猜的。">
+<meta property="og:site_name" content="知乎信息工具箱">
+<link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./comments.css">
+</head>
+<body class="tools-page cm-page">
+
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <a class="brand" href="./index.html">
+      <span class="brand-mark">守</span>
+      <span class="brand-name">知乎信息工具箱</span>
+    </a>
+    <div class="brand-right">
+      <span class="brand-sub">AI × 知识与探索</span>
+      <button id="records-open" class="records-open" type="button" hidden>我的记录</button>
+      <span id="auth-slot" class="auth-slot"></span>
+    </div>
+  </div>
+  <div id="auth-error" class="auth-notice is-error" hidden></div>
+  <div id="auth-mock-tip" class="auth-notice is-tip" hidden>
+    当前是演示登录（未配置知乎 OAuth 凭证），登录态与记录功能可用，但不会真的跳转知乎授权页。
+  </div>
+</header>
+
+<section class="hero">
+  <div class="wrap">
+    <h1>评论区侦查</h1>
+    <p class="tagline">一条回答底下几十条评论，谁在讲理、谁在骂人、哪几条是复读。</p>
+    <p class="sub">重复刷量由本地算法算出相似度，是可以核对的证据，不是模型猜的。</p>
+  </div>
+</section>
+
+<main class="wrap">
+
+  <div class="cm-input-wrap">
+
+    <div class="cm-tabs" role="tablist">
+      <button id="tab-paste" class="cm-tab" type="button" role="tab" aria-selected="true"
+              aria-controls="pane-paste">粘贴评论区</button>
+      <button id="tab-url" class="cm-tab" type="button" role="tab" aria-selected="false"
+              aria-controls="pane-url">我自己内容的链接</button>
+    </div>
+
+    <div id="pane-paste" class="cm-pane" role="tabpanel">
+      <textarea id="cm-text" class="cm-textarea" spellcheck="false"
+                placeholder="一行一条评论，有「作者：内容」的格式更好，没有也能认。&#10;&#10;例如：&#10;张三：这个数据来源是哪里？我查了统计局没有这个口径&#10;李四：楼上说得对，而且 2023 年的版本已经改了&#10;王五：你懂个屁，纯键盘侠"></textarea>
+      <p class="cm-hint">
+        在知乎网页上把评论区框选复制，整段贴进来就行。界面上的「赞同 12」「3 条回复」这类字样会自动忽略。
+        至少 3 条才看得出门道，一次最多分析 80 条。
+      </p>
+    </div>
+
+    <div id="pane-url" class="cm-pane" role="tabpanel" hidden>
+      <input id="cm-url" class="cm-url" type="url" spellcheck="false"
+             placeholder="https://www.zhihu.com/answer/123456789">
+      <p class="cm-hint">
+        走知乎开放平台的「本人内容评论」接口，能拿到真实的点赞数、时间和楼中楼。
+        <b>只能读你自己发布的内容</b>——开放平台没有提供读别人回答评论区的接口，
+        别人的回答请用左边的「粘贴评论区」。
+      </p>
+    </div>
+
+    <div class="cm-actions">
+      <button id="cm-go" class="cm-go" type="button">开始侦查</button>
+      <button id="cm-sample" class="cm-sample" type="button">填一段示例</button>
+      <span id="cm-count" class="cm-count"></span>
+    </div>
+
+    <div id="cm-note" class="cm-note" hidden></div>
+
+  </div>
+
+  <section id="cm-result" class="cm-result" hidden>
+
+    <div class="cm-verdict">
+      <h2 id="cm-head">—</h2>
+      <p id="cm-focus" class="cm-focus"></p>
+      <div class="cm-bar" id="cm-bar" role="img" aria-label="四类评论占比"></div>
+      <ul class="cm-legend" id="cm-legend"></ul>
+    </div>
+
+    <div id="cm-clusters" class="cm-clusters" hidden>
+      <h3>复读 / 刷量嫌疑</h3>
+      <p class="cm-sub">
+        下面这些评论去掉标点、空白和表情之后高度相似。相似度由本地算法计算，
+        数字可以自己核对。高度重复不等于一定是水军，结论请自己判断。
+      </p>
+      <div id="cm-cluster-list"></div>
+    </div>
+
+    <div class="cm-list-head" style="margin-top:24px">
+      <h3>逐条判断</h3>
+      <p class="cm-sub" id="cm-list-sub"></p>
+      <div class="cm-filters" id="cm-filters">
+        <button class="cm-filter" type="button" data-k="all" aria-pressed="true">全部</button>
+        <button class="cm-filter" type="button" data-k="discuss" aria-pressed="false">在讨论</button>
+        <button class="cm-filter" type="button" data-k="fight" aria-pressed="false">在吵架</button>
+        <button class="cm-filter" type="button" data-k="spam" aria-pressed="false">复读/刷量</button>
+        <button class="cm-filter" type="button" data-k="chat" aria-pressed="false">闲聊</button>
+      </div>
+    </div>
+    <ul id="cm-list" class="cm-list"></ul>
+    <p id="cm-list-empty" class="cm-empty" hidden>这一类没有评论。</p>
+
+  </section>
+
+</main>
+
+<footer class="wrap foot">
+  <h3>关于这件工具</h3>
+  <dl>
+    <dt>它怎么判断</dt>
+    <dd>分两层。「复读 / 刷量」是本地算法：把每条评论去掉标点、空白、表情和数字差异，
+      切成三字片段算 Jaccard 相似度，超过阈值就并成一簇——这是确定性计算，相似度数字可以核对。
+      「在讨论 / 在吵架 / 闲聊」由模型做语义判断，区别在于有没有提供理由，不按态度冲不冲来分。</dd>
+
+    <dt>为什么要自己粘贴</dt>
+    <dd>知乎开放平台目前没有「读任意一条回答评论区」的接口。
+      「本人内容评论」接口只能读自己发布内容下面的评论，所以别人的回答只能手动粘贴。
+      这是平台的接口范围，不是这里偷懒。</dd>
+
+    <dt>模型挂了会怎样</dt>
+    <dd>重复检测照常给出，因为它不依赖模型；分类会退回本地规则并在页面上标明是降级结果。
+      不会假装分析成功。</dd>
+
+    <dt>它不会做什么</dt>
+    <dd>不给任何人贴「水军」的结论，只告诉你哪几条高度重复、重复到什么程度。
+      也不评价谁的立场对不对，只看这条评论在做什么。</dd>
+
+    <dt>隐私</dt>
+    <dd>提交的内容只用于本次分析，服务端不保存评论原文。模型密钥只存放在服务端，页面代码里没有密钥。</dd>
+  </dl>
+  <p class="disclaim">
+    知乎黑客松 S3 参赛作品，非知乎官方产品。分析结果由 AI 生成，仅供参考。
+  </p>
+</footer>
+
+<div id="records-modal" class="records-modal" hidden>
+  <div class="records-panel">
+    <div class="records-head">
+      <h3>我的记录</h3>
+      <button id="records-close" class="records-close" type="button" aria-label="关闭">×</button>
+    </div>
+    <div id="records-list" class="records-body"></div>
+    <div class="records-foot">
+      <button id="records-more" class="records-more" type="button" hidden>加载更多</button>
+    </div>
+  </div>
+</div>
+
+<script src="./auth.js"></script>
+<script src="./comments.js"></script>
+</body>
+</html>
