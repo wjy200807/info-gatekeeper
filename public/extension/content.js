@@ -170,7 +170,8 @@
     }
     var cluster = (data.clusters && data.clusters[0]) || null;
     if (cluster) {
-      html += '<p class="q-tip">有 ' + cluster.items.length + ' 条高度重复，相似度 ' + Math.round((cluster.similarity || 0) * 100) + '%</p>';
+      var clSize = cluster.size || (cluster.idxs ? cluster.idxs.length : 0);
+      html += '<p class="q-tip">有 ' + clSize + ' 条高度重复，相似度 ' + Math.round((cluster.similarity || 0) * 100) + '%</p>';
     }
     html += '<div class="q-actions"><a class="q-more" href="https://gatekeeper-360108-14-1550850253.sh.run.tcloudbase.com/comments.html" target="_blank" rel="noopener">看完整侦查 →</a></div>';
     body.innerHTML = html;
