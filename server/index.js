@@ -27,6 +27,7 @@ const auth = require('./auth');
 const oauth = require('./oauth');
 const views = require('./views');
 const draft = require('./draft');
+const hot = require('./hot');
 
 // ── 读取 .env（仅本地开发；部署后环境变量由平台注入）──────
 (function loadEnv() {
@@ -252,6 +253,52 @@ async function handleAnalyze(req, res) {
       related
     });
   }
+}
+
+// ── /api/hot：热搜守门 · 星空 ────────────────────────────
+async function handleHot(req, res) {
+  if (req.method !== 'GET') {
+    return sendJson(res, 405, { ok: false, message: '请求方式不支持' });
+  }
+
+  const result = await hot.hotList(6);
+  if (!result.ok) {
+    const message = result.error === 'no_secret'
+      ? '知乎热榜的访问凭证还没配置，先看看下面的示例。'
+      : '热榜这会儿没拿到，稍后再点一次。';
+    return sendJson(res, 200, { ok: false, message, items: [] });
+  }
+
+  return sendJson(res, 200, { ok: true, cached: result.cached, items: result.items });
+}
+
+// ── /api/hot/related：点开一颗星，看这个话题下面谁在说 ────
+async function handleHotRelated(req, res) {
+  if (req.method !== 'GET') {
+    return sendJson(res, 405, { ok: false, message: '请求方式不支持' });
+  }
+
+  let title = '';
+  try {
+    const parsed = new URL(req.url, 'http://localhost');
+    title = String(parsed.searchParams.get('title') || '').trim();
+  } catch (_) {
+    title = '';
+  }
+
+  if (!title) {
+    return sendJson(res, 400, { ok: false, message: '缺少热搜标题。' });
+  }
+
+  const result = await zhihuSearch.search(title, 5);
+  if (!result.ok) {
+    const message = result.error === 'no_secret'
+      ? '知乎搜索的访问凭证还没配置。'
+      : '这个话题下面的回答这会儿没拿到。';
+    return sendJson(res, 200, { ok: false, message, answers: [] });
+  }
+
+  return sendJson(res, 200, { ok: true, cached: result.cached, answers: result.answers });
 }
 
 // ── /api/views：同一件事，谁在怎么说 ──────────────────────
@@ -500,6 +547,8 @@ const server = http.createServer((req, res) => {
   if (url === '/api/analyze') return handleAnalyze(req, res);
   if (url === '/api/views') return handleViews(req, res);
   if (url === '/api/draft-check') return handleDraft(req, res);
+  if (url === '/api/hot') return handleHot(req, res);
+  if (url.startsWith('/api/hot/related')) return handleHotRelated(req, res);
   if (url === '/api/views/topics') {
     return sendJson(res, 200, { ok: true, topics: zhihuSources.topics() });
   }

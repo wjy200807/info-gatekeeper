@@ -1,0 +1,391 @@
+'use strict';
+
+/* 热搜星空
+   两级画布：
+   1. 星空——每颗大星是一条热搜；
+   2. 星团——点进去之后，这颗星挪到中间，四周长出小星（相关回答）和连线；
+   点小星，从底下滑出「看山抱着星星」的列表。 */
+
+const API_BASE = '';
+const $ = (id) => document.getElementById(id);
+
+const els = {
+  canvas: $('sky'),
+  skyView: $('sky-view'),
+  clusterView: $('cluster-view'),
+  hotStars: $('hot-stars'),
+  topicStars: $('topic-stars'),
+  branches: $('branches'),
+  clusterCenter: $('cluster-center'),
+  clusterTitle: $('cluster-title'),
+  clusterBack: $('cluster-back'),
+  clusterHint: $('cluster-hint'),
+  panel: $('star-panel'),
+  panelTitle: $('panel-title'),
+  panelKicker: $('panel-kicker'),
+  panelList: $('panel-list'),
+  panelNote: $('panel-note'),
+  panelClose: $('panel-close'),
+  hint: $('hint'),
+  status: $('status')
+};
+
+const state = {
+  hot: [],
+  topics: [],
+  width: window.innerWidth,
+  height: Math.max(window.innerHeight - 60, 420)
+};
+
+/* ── 夜空背景 ─────────────────────────────────────────── */
+
+const sky = { ctx: null, raf: 0, stars: [], shooting: [] };
+
+function resizeCanvas() {
+  const canvas = els.canvas;
+  if (!canvas) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.floor(state.width * dpr);
+  canvas.height = Math.floor(state.height * dpr);
+  canvas.style.width = state.width + 'px';
+  canvas.style.height = state.height + 'px';
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  sky.ctx = ctx;
+  buildStars();
+}
+
+function buildStars() {
+  const area = state.width * state.height;
+  const count = Math.max(90, Math.min(260, Math.round(area / 9000)));
+  sky.stars = Array.from({ length: count }, () => ({
+    x: Math.random() * state.width,
+    y: Math.random() * state.height,
+    r: Math.random() * 1.3 + 0.35,
+    base: Math.random() * 0.55 + 0.25,
+    speed: Math.random() * 0.0016 + 0.0006,
+    phase: Math.random() * Math.PI * 2
+  }));
+  sky.shooting = [];
+}
+
+function spawnShooting() {
+  if (Math.random() > 0.012) return;
+  const fromLeft = Math.random() > 0.5;
+  sky.shooting.push({
+    x: fromLeft ? -60 : state.width + 60,
+    y: Math.random() * state.height * 0.55,
+    vx: (fromLeft ? 1 : -1) * (5 + Math.random() * 3),
+    vy: 1.4 + Math.random() * 1.2,
+    life: 1
+  });
+}
+
+function drawSky(t) {
+  const ctx = sky.ctx;
+  if (!ctx) return;
+  ctx.clearRect(0, 0, state.width, state.height);
+
+  for (const s of sky.stars) {
+    const tw = Math.sin(t * s.speed * 1000 + s.phase) * 0.35 + 0.65;
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(214, 231, 255, ${(s.base * tw).toFixed(3)})`;
+    ctx.fill();
+  }
+
+  spawnShooting();
+  for (let i = sky.shooting.length - 1; i >= 0; i -= 1) {
+    const m = sky.shooting[i];
+    m.x += m.vx;
+    m.y += m.vy;
+    m.life -= 0.012;
+    if (m.life <= 0) {
+      sky.shooting.splice(i, 1);
+      continue;
+    }
+    const grad = ctx.createLinearGradient(m.x, m.y, m.x - m.vx * 12, m.y - m.vy * 12);
+    grad.addColorStop(0, `rgba(255, 255, 255, ${m.life * 0.9})`);
+    grad.addColorStop(1, 'rgba(150, 200, 255, 0)');
+    ctx.strokeStyle = grad;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(m.x, m.y);
+    ctx.lineTo(m.x - m.vx * 12, m.y - m.vy * 12);
+    ctx.stroke();
+  }
+
+  sky.raf = requestAnimationFrame(drawSky);
+}
+
+/* ── 布局 ─────────────────────────────────────────────── */
+
+function ellipsePositions(count) {
+  const cx = state.width / 2;
+  const cy = state.height * 0.48;
+  const rx = Math.min(state.width * 0.33, 560);
+  const ry = Math.min(state.height * 0.32, 340);
+  const start = -Math.PI / 2;
+  return Array.from({ length: count }, (_, i) => {
+    const angle = start + (Math.PI * 2 * i) / count;
+    return {
+      x: cx + Math.cos(angle) * rx,
+      y: cy + Math.sin(angle) * ry,
+      angle
+    };
+  });
+}
+
+function clusterCenter() {
+  return { x: state.width / 2, y: state.height * 0.42 };
+}
+
+/* ── 视图切换 ─────────────────────────────────────────── */
+
+function showView(name) {
+  const isCluster = name === 'cluster';
+  els.skyView.classList.toggle('is-active', !isCluster);
+  els.clusterView.classList.toggle('is-active', isCluster);
+}
+
+/* ── 大星：热搜 ───────────────────────────────────────── */
+
+function shortTitle(title, max) {
+  const clean = String(title || '').replace(/\s+/g, ' ').trim();
+  if (clean.length <= max) return clean;
+  return clean.slice(0, max - 1) + '…';
+}
+
+function renderHotStars() {
+  const host = els.hotStars;
+  host.innerHTML = '';
+  if (!state.hot.length) return;
+
+  const positions = ellipsePositions(state.hot.length);
+
+  state.hot.forEach((item, i) => {
+    const pos = positions[i];
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'hot-star';
+    btn.style.left = pos.x + 'px';
+    btn.style.top = pos.y + 'px';
+    btn.style.animationDelay = (i * 90 + 120) + 'ms';
+    const scale = i === 0 ? 1.24 : 1.02;
+    btn.style.setProperty('--halo', Math.round(84 * scale) + 'px');
+    btn.style.setProperty('--core', Math.round(13 * scale) + 'px');
+    btn.dataset.index = String(i);
+    btn.setAttribute('aria-label', `热搜第 ${i + 1} 条：${item.title}`);
+
+    const label = document.createElement('span');
+    label.className = 'star-label';
+    label.textContent = shortTitle(item.title, 26);
+    btn.appendChild(label);
+
+    btn.addEventListener('click', () => openHot(i));
+    host.appendChild(btn);
+  });
+}
+
+/* ── 点大星：换到星团视图 ─────────────────────────────── */
+
+async function openHot(index) {
+  const item = state.hot[index];
+  if (!item) return;
+
+  state.topics = [];
+  els.topicStars.innerHTML = '';
+  els.branches.innerHTML = '';
+  els.clusterTitle.textContent = item.title || '';
+  els.clusterHint.textContent = '正在把这条热搜下面的话捞出来…';
+  closePanel();
+  showView('cluster');
+
+  try {
+    const res = await fetch(
+      `${API_BASE}/api/hot/related?title=${encodeURIComponent(item.title)}`,
+      { headers: { Accept: 'application/json' } }
+    );
+    const data = await res.json();
+
+    if (!data.ok || !Array.isArray(data.answers) || !data.answers.length) {
+      els.clusterHint.textContent = data.message || '这条下面暂时没捞到回答，回星空换一颗';
+      return;
+    }
+
+    state.topics = data.answers;
+    renderTopics(data.answers);
+    els.clusterHint.textContent = '小星星是这条下面在说这件事的回答 · 点一颗看';
+  } catch (_) {
+    els.clusterHint.textContent = '网络好像断了，回星空再点一次试试';
+  }
+}
+
+function renderTopics(answers) {
+  const center = clusterCenter();
+  const host = els.topicStars;
+  host.innerHTML = '';
+  els.branches.innerHTML = '';
+
+  const count = Math.min(answers.length, 5);
+  const base = -Math.PI / 2 + 0.32;
+
+  for (let i = 0; i < count; i += 1) {
+    const angle = base + (Math.PI * 2 * i) / count;
+    const radius = Math.min(state.width * 0.32, 320) - (i % 2) * 38;
+    let x = center.x + Math.cos(angle) * radius;
+    let y = center.y + Math.sin(angle) * radius;
+
+    x = Math.max(96, Math.min(state.width - 96, x));
+    y = Math.max(120, Math.min(state.height - 150, y));
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'topic-star';
+    btn.style.left = x + 'px';
+    btn.style.top = y + 'px';
+    btn.style.animationDelay = (i * 90) + 'ms';
+    btn.dataset.index = String(i);
+    btn.setAttribute('aria-label', answers[i].title);
+
+    const label = document.createElement('span');
+    label.className = 'topic-label';
+    label.textContent = shortTitle(answers[i].title, 24);
+    btn.appendChild(label);
+
+    btn.addEventListener('click', () => openTopic(i));
+    host.appendChild(btn);
+
+    drawBranch(center.x, center.y, x, y, i);
+  }
+}
+
+function drawBranch(x1, y1, x2, y2, index) {
+  const mx = (x1 + x2) / 2;
+  const my = (y1 + y2) / 2;
+  const nx = -(y2 - y1) * 0.16;
+  const ny = (x2 - x1) * 0.16;
+  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  path.setAttribute('d', `M ${x1} ${y1} Q ${mx + nx} ${my + ny} ${x2} ${y2}`);
+  path.style.animationDelay = (index * 80) + 'ms';
+  els.branches.appendChild(path);
+  try {
+    path.style.setProperty('--len', Math.ceil(path.getTotalLength()) + 4);
+  } catch (_) {
+    path.style.setProperty('--len', 420);
+  }
+}
+
+/* ── 点小星：看山抱着星星的列表 ───────────────────────── */
+
+function openTopic(index) {
+  const answer = state.topics[index];
+  if (!answer) return;
+
+  els.panelKicker.textContent = '这个话题下面 · 第 ' + (index + 1) + ' 颗小星';
+  els.panelTitle.textContent = answer.title || '—';
+  els.panelList.innerHTML = '';
+
+  const rows = [answer].concat(state.topics.filter((_, i) => i !== index).slice(0, 4));
+
+  rows.forEach((a, i) => {
+    const li = document.createElement('li');
+    li.style.animationDelay = (i * 60 + 40) + 'ms';
+
+    const link = document.createElement('a');
+    link.className = 'row-title';
+    link.href = a.url || '#';
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.textContent = a.title || '—';
+
+    const meta = document.createElement('p');
+    meta.className = 'row-meta';
+    const bits = [];
+    if (a.contentType) bits.push(a.contentType);
+    if (a.author) bits.push(a.author);
+    if (a.votes) bits.push(a.votes + ' 赞');
+    meta.textContent = bits.join(' · ');
+
+    const excerpt = document.createElement('p');
+    excerpt.className = 'row-excerpt';
+    excerpt.textContent = a.excerpt || '';
+
+    li.appendChild(link);
+    li.appendChild(meta);
+    li.appendChild(excerpt);
+    els.panelList.appendChild(li);
+  });
+
+  els.panelNote.textContent = '按「这件事下面谁在说」整理，不是按点赞排序；每条都挂着原回答，点标题回知乎看全文。';
+  els.panel.hidden = false;
+  els.panel.scrollTop = 0;
+}
+
+function closePanel() {
+  els.panel.hidden = true;
+}
+
+function backToSky() {
+  closePanel();
+  state.topics = [];
+  els.topicStars.innerHTML = '';
+  els.branches.innerHTML = '';
+  els.clusterTitle.textContent = '';
+  showView('sky');
+}
+
+/* ── 启动 ─────────────────────────────────────────────── */
+
+function applySize() {
+  const wrap = document.querySelector('.sky-wrap');
+  state.width = wrap ? wrap.clientWidth : window.innerWidth;
+  state.height = Math.max((wrap ? wrap.clientHeight : window.innerHeight - 60), 420);
+  resizeCanvas();
+  if (state.hot.length) {
+    renderHotStars();
+    if (state.topics.length) renderTopics(state.topics);
+  }
+}
+
+async function loadHot() {
+  els.status.textContent = '';
+  try {
+    const res = await fetch(`${API_BASE}/api/hot`, { headers: { Accept: 'application/json' } });
+    const data = await res.json();
+    if (data.ok && Array.isArray(data.items) && data.items.length) {
+      state.hot = data.items;
+      renderHotStars();
+      return;
+    }
+    els.status.textContent = data.message || '热榜这会儿没拿到，稍后再点一次。';
+  } catch (_) {
+    els.status.textContent = '热榜这会儿没拿到，检查一下网络再试。';
+  }
+}
+
+function bindGlobal() {
+  els.panelClose.addEventListener('click', closePanel);
+  els.clusterBack.addEventListener('click', backToSky);
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if (!els.panel.hidden) closePanel();
+    else if (els.clusterView.classList.contains('is-active')) backToSky();
+  });
+
+  let resizeTimer = 0;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(applySize, 180);
+  });
+}
+
+function boot() {
+  applySize();
+  sky.raf = requestAnimationFrame(drawSky);
+  bindGlobal();
+  loadHot();
+}
+
+boot();

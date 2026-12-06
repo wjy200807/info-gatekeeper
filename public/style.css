@@ -631,7 +631,7 @@ a.brand-sub { text-decoration: none; }
 
 .tool-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 18px;
 }
 
@@ -657,7 +657,7 @@ a.tool-card:hover {
 
 .tool-thumb {
   position: relative;
-  height: 148px;
+  height: 168px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -666,6 +666,17 @@ a.tool-card:hover {
 .thumb-a { background: linear-gradient(135deg, #1f2937 0%, #0f172a 100%); }
 .thumb-b { background: linear-gradient(135deg, #2563eb 0%, #0ea5a4 100%); }
 .thumb-c { background: linear-gradient(135deg, #f97316 0%, #ea580c 100%); }
+.thumb-d {
+  background:
+    radial-gradient(70px 70px at 18% 28%, rgba(255, 236, 190, .42) 0%, rgba(255, 236, 190, 0) 72%),
+    radial-gradient(48px 48px at 82% 70%, rgba(150, 200, 255, .34) 0%, rgba(150, 200, 255, 0) 72%),
+    radial-gradient(34px 34px at 70% 22%, rgba(255, 255, 255, .28) 0%, rgba(255, 255, 255, 0) 72%),
+    linear-gradient(160deg, #0b1226 0%, #05070f 100%);
+}
+
+.thumb-d .thumb-glyph {
+  text-shadow: 0 3px 16px rgba(0, 0, 0, .75), 0 0 34px rgba(255, 232, 170, .45);
+}
 
 .thumb-glyph {
   font-size: 62px;

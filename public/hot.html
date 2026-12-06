@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#05070f">
+  <title>热搜星空 · 知乎信息工具箱</title>
+  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./hot.css">
+</head>
+<body class="tool-page hot">
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="./tools.html">
+        <span class="brand-mark">守</span>
+        <span class="brand-name">知乎信息工具箱</span>
+      </a>
+      <div class="brand-right">
+        <span class="brand-sub">热搜星空</span>
+        <a class="top-link" href="./tools.html">← 返回工具箱</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="sky-wrap">
+    <canvas id="sky" class="sky-canvas" aria-hidden="true"></canvas>
+
+    <!-- 视图一：整片星空，每颗大星是一条热搜 -->
+    <div id="sky-view" class="view is-active">
+      <p id="hint" class="sky-hint">星空里飘着今天的热搜 · 点一颗星进去看看</p>
+      <div id="hot-stars" class="hot-stars"></div>
+      <p id="status" class="sky-status" role="status"></p>
+    </div>
+
+    <!-- 视图二：点进一颗星之后的星团，分支连着不同话题 -->
+    <div id="cluster-view" class="view">
+      <button id="cluster-back" class="cluster-back" type="button">← 回到星空</button>
+      <div id="cluster-center" class="cluster-center">
+        <span class="core-halo" aria-hidden="true"></span>
+        <span class="core-dot" aria-hidden="true"></span>
+      </div>
+      <p id="cluster-title" class="cluster-title"></p>
+      <svg id="branches" class="branches" aria-hidden="true"></svg>
+      <div id="topic-stars" class="topic-stars"></div>
+      <p id="cluster-hint" class="sky-hint">小星星是这条下面在说这件事的回答 · 点一颗看</p>
+    </div>
+
+    <!-- 看山抱着星星的列表 -->
+    <section id="star-panel" class="star-panel" hidden>
+      <button id="panel-close" class="panel-close" type="button" aria-label="关闭">×</button>
+      <div class="panel-head">
+        <div class="fox-hold">
+          <img id="panel-fox" class="panel-fox" src="./kanshan/greet320.webp" alt="刘看山抱着星星" width="96" height="96">
+          <span class="hold-star" aria-hidden="true">★</span>
+        </div>
+        <div class="panel-head-text">
+          <p id="panel-kicker" class="panel-kicker">这个话题下面</p>
+          <h2 id="panel-title" class="panel-title">—</h2>
+        </div>
+      </div>
+      <ul id="panel-list" class="panel-list"></ul>
+      <p id="panel-note" class="panel-note"></p>
+    </section>
+  </main>
+
+  <script src="./hot.js"></script>
+</body>
+</html>

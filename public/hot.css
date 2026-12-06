@@ -1,0 +1,472 @@
+/* ── 热搜星空 ─────────────────────────────────────────────
+   一块全屏的夜空：热搜是几颗大星，点进去换到星团视图，
+   中心星四周长出分支和小星；点小星，从底下滑出看山抱着星星的列表。
+   字号整体按 14px 起步，最细的一档也有 13px，保证一眼能读。 */
+
+.sky-wrap {
+  position: relative;
+  min-height: calc(100vh - 60px);
+  overflow: hidden;
+  background:
+    radial-gradient(1200px 700px at 18% 12%, #101a35 0%, rgba(5, 7, 15, 0) 62%),
+    radial-gradient(900px 640px at 86% 82%, #0d1b2e 0%, rgba(5, 7, 15, 0) 60%),
+    linear-gradient(160deg, #05070f 0%, #070b16 45%, #04060c 100%);
+  color: #e8eefb;
+}
+
+.sky-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.sky-hint {
+  position: absolute;
+  top: 28px;
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  font-size: 14px;
+  letter-spacing: .04em;
+  color: rgba(198, 212, 240, .68);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.sky-status {
+  position: absolute;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  margin: 0;
+  font-size: 14px;
+  color: rgba(198, 212, 240, .6);
+  pointer-events: none;
+}
+
+/* 分支连线层 */
+.branches {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.branches path {
+  fill: none;
+  stroke: rgba(130, 186, 255, .6);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 5px rgba(95, 155, 255, .6));
+  stroke-dasharray: var(--len, 400);
+  stroke-dashoffset: var(--len, 400);
+  animation: drawBranch .62s ease-out forwards;
+}
+
+@keyframes drawBranch {
+  to { stroke-dashoffset: 0; }
+}
+
+/* 两层视图 */
+.view {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transform: scale(.965);
+  pointer-events: none;
+  transition: opacity .42s ease, transform .42s ease;
+}
+
+.view.is-active {
+  opacity: 1;
+  transform: scale(1);
+  pointer-events: auto;
+}
+
+/* 大星容器 / 小星容器 */
+.hot-stars,
+.topic-stars {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.hot-stars .hot-star,
+.topic-stars .topic-star {
+  pointer-events: auto;
+}
+
+/* 大星：热搜 */
+.hot-star {
+  position: absolute;
+  width: 92px;
+  height: 92px;
+  margin: -46px 0 0 -46px;
+  border: 0;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  animation: starIn .7s cubic-bezier(.2, .9, .3, 1.2) backwards;
+}
+
+@keyframes starIn {
+  from { opacity: 0; transform: scale(.2); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.hot-star::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--halo, 88px);
+  height: var(--halo, 88px);
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle,
+    rgba(255, 244, 214, .95) 0%,
+    rgba(255, 214, 130, .55) 24%,
+    rgba(120, 170, 255, .22) 50%,
+    rgba(60, 110, 220, 0) 74%);
+  animation: breathe 4.4s ease-in-out infinite;
+}
+
+.hot-star::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--core, 14px);
+  height: var(--core, 14px);
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0%, #ffe9b8 55%, rgba(255, 210, 120, .25) 100%);
+  box-shadow: 0 0 14px rgba(255, 232, 180, .9);
+}
+
+@keyframes breathe {
+  0%, 100% { opacity: .72; transform: translate(-50%, -50%) scale(1); }
+  50% { opacity: 1; transform: translate(-50%, -50%) scale(1.12); }
+}
+
+.hot-star .star-label {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--halo, 88px) / 2 + 12px);
+  transform: translateX(-50%);
+  width: 210px;
+  font-size: 14px;
+  line-height: 1.55;
+  text-align: center;
+  color: rgba(230, 238, 252, .9);
+  text-shadow: 0 2px 12px rgba(0, 0, 0, .95);
+  pointer-events: none;
+}
+
+.hot-star:hover::before,
+.hot-star:focus-visible::before {
+  animation-duration: 1.8s;
+  filter: brightness(1.2);
+}
+
+.hot-star:focus-visible { outline: none; }
+.hot-star:focus-visible .star-label { color: #fff; }
+
+/* 小星：分支上的话题 */
+.topic-star {
+  position: absolute;
+  width: 48px;
+  height: 48px;
+  margin: -24px 0 0 -24px;
+  border: 0;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  animation: topicIn .5s cubic-bezier(.2, .9, .3, 1.3) backwards;
+}
+
+@keyframes topicIn {
+  from { opacity: 0; transform: scale(.1); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.topic-star::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 11px;
+  height: 11px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: #e6f2ff;
+  box-shadow: 0 0 14px rgba(160, 205, 255, .95);
+}
+
+.topic-star .topic-label {
+  position: absolute;
+  left: 50%;
+  top: 18px;
+  transform: translateX(-50%);
+  width: 190px;
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: center;
+  color: rgba(212, 226, 248, .8);
+  text-shadow: 0 2px 10px rgba(0, 0, 0, .95);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .2s ease;
+}
+
+.topic-star:hover .topic-label,
+.topic-star:focus-visible .topic-label {
+  opacity: 1;
+}
+
+.topic-star:hover::before {
+  background: #fff;
+  box-shadow: 0 0 18px rgba(200, 230, 255, 1);
+}
+
+.topic-star:focus-visible { outline: none; }
+
+/* 星团视图：中心星 */
+.cluster-back {
+  position: absolute;
+  left: 24px;
+  top: 20px;
+  z-index: 6;
+  padding: 9px 18px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .07);
+  border: 1px solid rgba(150, 190, 255, .22);
+  color: rgba(230, 240, 255, .92);
+  font-size: 14px;
+  font-family: inherit;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  transition: background .18s ease;
+}
+
+.cluster-back:hover { background: rgba(255, 255, 255, .16); }
+
+.cluster-center {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  width: 0;
+  height: 0;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.core-halo {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 250px;
+  height: 250px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle,
+    rgba(255, 246, 214, .9) 0%,
+    rgba(255, 214, 130, .42) 28%,
+    rgba(120, 170, 255, .16) 54%,
+    rgba(60, 110, 220, 0) 76%);
+  animation: breathe 4s ease-in-out infinite;
+}
+
+.core-dot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 52px;
+  height: 52px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle,
+    rgba(255, 255, 255, .98) 0%,
+    rgba(255, 246, 214, .95) 24%,
+    rgba(255, 222, 150, .85) 48%,
+    rgba(255, 196, 100, .35) 74%,
+    rgba(255, 190, 80, 0) 100%);
+  box-shadow:
+    0 0 30px rgba(255, 234, 185, .9),
+    0 0 64px rgba(255, 205, 125, .55);
+}
+
+.cluster-title {
+  position: absolute;
+  left: 50%;
+  top: calc(42% + 156px);
+  transform: translateX(-50%);
+  width: min(680px, 86vw);
+  margin: 0;
+  text-align: center;
+  font-size: 17px;
+  line-height: 1.6;
+  font-weight: 600;
+  color: #f2f6ff;
+  text-shadow: 0 2px 16px rgba(0, 0, 0, .95);
+}
+
+/* 看山抱星星的列表面板 */
+.star-panel {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: min(760px, calc(100vw - 32px));
+  max-height: 66vh;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 24px 26px 28px;
+  border-radius: 22px 22px 0 0;
+  background: linear-gradient(180deg, rgba(18, 26, 44, .97) 0%, rgba(10, 15, 27, .99) 100%);
+  border: 1px solid rgba(120, 165, 255, .18);
+  border-bottom: 0;
+  box-shadow: 0 -18px 60px rgba(0, 0, 0, .55);
+  overflow-y: auto;
+  animation: panelUp .38s cubic-bezier(.2, .9, .25, 1);
+}
+
+@keyframes panelUp {
+  from { opacity: 0; transform: translate(-50%, 40px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+.panel-close {
+  position: absolute;
+  right: 16px;
+  top: 14px;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .08);
+  color: rgba(232, 238, 251, .85);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.panel-close:hover { background: rgba(255, 255, 255, .16); }
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding-right: 38px;
+  margin-bottom: 18px;
+}
+
+.fox-hold {
+  position: relative;
+  flex: none;
+  width: 100px;
+  height: 100px;
+}
+
+.panel-fox {
+  width: 100px;
+  height: 100px;
+  display: block;
+  filter: drop-shadow(0 8px 22px rgba(0, 0, 0, .55));
+}
+
+.hold-star {
+  position: absolute;
+  left: 10px;
+  top: 4px;
+  font-size: 22px;
+  color: #ffe6a8;
+  text-shadow: 0 0 16px rgba(255, 210, 120, .95);
+  animation: breathe 3s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.panel-kicker {
+  margin: 0 0 6px;
+  font-size: 13px;
+  letter-spacing: .06em;
+  color: rgba(158, 186, 232, .78);
+}
+
+.panel-title {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.55;
+  font-weight: 600;
+  color: #f4f8ff;
+}
+
+.panel-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.panel-list li {
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, .045);
+  border: 1px solid rgba(130, 170, 240, .12);
+  animation: listIn .42s ease backwards;
+}
+
+@keyframes listIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.panel-list .row-title {
+  display: block;
+  font-size: 15px;
+  line-height: 1.6;
+  color: #e2ecff;
+  text-decoration: none;
+}
+
+.panel-list .row-title:hover { color: #fff; text-decoration: underline; }
+
+.panel-list .row-meta {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: rgba(168, 190, 222, .8);
+}
+
+.panel-list .row-excerpt {
+  margin: 8px 0 0;
+  font-size: 14px;
+  line-height: 1.75;
+  color: rgba(198, 214, 240, .86);
+}
+
+.panel-note {
+  margin: 16px 0 0;
+  font-size: 13px;
+  line-height: 1.7;
+  color: rgba(158, 182, 220, .68);
+}
+
+@media (max-width: 720px) {
+  .sky-hint { white-space: normal; width: 84vw; text-align: center; top: 20px; font-size: 13.5px; }
+  .hot-star .star-label { width: 150px; font-size: 13px; }
+  .cluster-title { font-size: 15.5px; top: calc(42% + 132px); }
+  .star-panel { width: 100vw; border-radius: 18px 18px 0 0; padding: 18px 16px 26px; }
+  .fox-hold, .panel-fox { width: 76px; height: 76px; }
+  .panel-title { font-size: 16px; }
+  .panel-list .row-title { font-size: 14px; }
+  .panel-list .row-excerpt { font-size: 13.5px; }
+}
