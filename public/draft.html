@@ -267,11 +267,30 @@
         why.appendChild(document.createTextNode(it.why));
         card.appendChild(why);
 
-        if (it.fix) {
-          var fix = el('p', 'issue-line');
-          fix.appendChild(el('span', 'issue-label is-fix', '可以改成：'));
-          fix.appendChild(document.createTextNode(it.fix));
-          card.appendChild(fix);
+        var fixes = it.fixes || [];
+        if (!fixes.length && it.fix) fixes = [{ label: '更稳', text: it.fix }];
+        if (fixes.length) {
+          var fixWrap = el('div', 'issue-fixes');
+          fixWrap.appendChild(el('span', 'issue-label is-fix', '可以改成：'));
+
+          var tabs = el('div', 'fix-tabs');
+          var body = el('p', 'fix-text');
+          fixes.forEach(function (f, fi) {
+            var tab = el('button', 'fix-tab', f.label);
+            tab.setAttribute('type', 'button');
+            if (fi === 0) tab.classList.add('is-active');
+            tab.addEventListener('click', function () {
+              tabs.querySelectorAll('.fix-tab').forEach(function (b) { b.classList.remove('is-active'); });
+              tab.classList.add('is-active');
+              body.textContent = f.text;
+            });
+            tabs.appendChild(tab);
+          });
+          body.textContent = fixes[0].text;
+
+          fixWrap.appendChild(tabs);
+          fixWrap.appendChild(body);
+          card.appendChild(fixWrap);
         }
         els.issues.appendChild(card);
       });
