@@ -1,4 +1,4 @@
-'use strict';
+﻿'use strict';
 
 /**
  * 知乎站内搜索（开放平台 zhihu_search 接口）
@@ -49,7 +49,7 @@ function toAnswer(item) {
   };
 }
 
-async function search(query, count = 6, force = false) {
+async function search(query, count = 12, force = false) {
   const q = normalizeQuery(query);
   if (!q) return { ok: false, error: 'empty_query' };
   if (!ACCESS_SECRET) return { ok: false, error: 'no_secret' };
@@ -60,7 +60,7 @@ async function search(query, count = 6, force = false) {
   }
 
   const ts = Math.floor(Date.now() / 1000);
-  const limit = Math.max(1, Math.min(Number(count) || 6, 10));
+  const limit = Math.max(1, Math.min(Number(count) || 12, 20));
   const url = `${API_URL}?Query=${encodeURIComponent(q)}&Count=${limit}`;
 
   const controller = new AbortController();

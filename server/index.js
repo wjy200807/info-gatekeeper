@@ -1,4 +1,4 @@
-'use strict';
+﻿'use strict';
 
 /**
  * 信息守门员 · 最小服务端
@@ -269,7 +269,7 @@ async function handleHot(req, res) {
     force = false;
   }
 
-  const result = await hot.hotList(6, force);
+  const result = await hot.hotList(20, force);
   if (!result.ok) {
     const message = result.error === 'no_secret'
       ? '知乎热榜的访问凭证还没配置，先看看下面的示例。'
@@ -300,7 +300,7 @@ async function handleHotRelated(req, res) {
     return sendJson(res, 400, { ok: false, message: '缺少热搜标题。' });
   }
 
-  const result = await zhihuSearch.search(title, 5, force);
+  const result = await zhihuSearch.search(title, 12, force);
   if (!result.ok) {
     const message = result.error === 'no_secret'
       ? '知乎搜索的访问凭证还没配置。'

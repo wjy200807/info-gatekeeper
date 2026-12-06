@@ -1,4 +1,4 @@
-'use strict';
+﻿'use strict';
 
 /* 热搜星空
    两级画布：
@@ -34,11 +34,25 @@ const els = {
 
 const state = {
   hot: [],
+  hotAll: [],
   topics: [],
+  topicAll: [],
   currentItem: null,
   width: window.innerWidth,
   height: Math.max(window.innerHeight - 60, 420)
 };
+
+/* 从池子里随机挑 n 个：每次「换一批」都能看到不一样的东西 */
+function pickRandom(list, n) {
+  const arr = list.slice();
+  for (let i = arr.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const tmp = arr[i];
+    arr[i] = arr[j];
+    arr[j] = tmp;
+  }
+  return arr.slice(0, Math.min(n, arr.length));
+}
 
 /* ── 夜空背景 ─────────────────────────────────────────── */
 
@@ -162,6 +176,7 @@ function shortTitle(title, max) {
 function renderHotStars() {
   const host = els.hotStars;
   host.innerHTML = '';
+  state.hot = pickRandom(state.hotAll, 6);
   if (!state.hot.length) return;
 
   const positions = ellipsePositions(state.hot.length);
@@ -222,11 +237,11 @@ async function loadRelated(item, force) {
       return;
     }
 
-    state.topics = data.answers;
-    renderTopics(data.answers);
+    state.topicAll = data.answers;
+    renderTopics();
     els.clusterHint.textContent = data.cached
-      ? '小星星是这条下面在说这件事的回答 · 点一颗看'
-      : '刚捞到一批新的回答 · 点一颗小星看';
+      ? `外面 ${data.answers.length} 条回答里挑了几颗小星 · 点一颗看`
+      : `刚捞到 ${data.answers.length} 条回答 · 挑了几颗挂上去，点一颗看`;
   } catch (_) {
     els.clusterHint.textContent = '网络好像断了，再点一次试试';
   } finally {
@@ -234,36 +249,43 @@ async function loadRelated(item, force) {
   }
 }
 
-function renderTopics(answers) {
+function renderTopics() {
   const center = clusterCenter();
   const host = els.topicStars;
   host.innerHTML = '';
   els.branches.innerHTML = '';
 
-  const count = Math.min(answers.length, 5);
-  const base = -Math.PI / 2 + 0.32;
+  // 一颗小星 = 一条回答，最多挂 8 颗
+  state.topics = pickRandom(state.topicAll, 8);
+  const answers = state.topics;
+  const count = answers.length;
+  if (!count) return;
+
+  const base = -Math.PI / 2 + 0.26;
+  const radius = Math.min(state.width * 0.33, 330) - Math.min(state.width * 0.015, 16);
 
   for (let i = 0; i < count; i += 1) {
     const angle = base + (Math.PI * 2 * i) / count;
-    const radius = Math.min(state.width * 0.32, 320) - (i % 2) * 38;
     let x = center.x + Math.cos(angle) * radius;
     let y = center.y + Math.sin(angle) * radius;
 
-    x = Math.max(96, Math.min(state.width - 96, x));
-    y = Math.max(120, Math.min(state.height - 150, y));
+    x = Math.max(108, Math.min(state.width - 108, x));
+    y = Math.max(132, Math.min(center.y + 96, y));
 
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'topic-star';
     btn.style.left = x + 'px';
     btn.style.top = y + 'px';
-    btn.style.animationDelay = (i * 90) + 'ms';
+    btn.style.animationDelay = (i * 70) + 'ms';
     btn.dataset.index = String(i);
     btn.setAttribute('aria-label', answers[i].title);
 
     const label = document.createElement('span');
     label.className = 'topic-label';
-    label.textContent = shortTitle(answers[i].title, 24);
+    const who = answers[i].author ? answers[i].author : '匿名';
+    const what = shortTitle(answers[i].excerpt || answers[i].title || '', 14);
+    label.textContent = who + '：' + what;
     btn.appendChild(label);
 
     btn.addEventListener('click', () => openTopic(i));
@@ -357,7 +379,7 @@ function applySize() {
   resizeCanvas();
   if (state.hot.length) {
     renderHotStars();
-    if (state.topics.length) renderTopics(state.topics);
+    if (state.topics.length) renderTopics();
   }
 }
 
@@ -371,7 +393,7 @@ async function loadHot(force) {
     );
     const data = await res.json();
     if (data.ok && Array.isArray(data.items) && data.items.length) {
-      state.hot = data.items;
+      state.hotAll = data.items;
       renderHotStars();
       els.status.textContent = force && !data.cached ? '刚换了一批热搜' : '';
       return;

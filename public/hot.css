@@ -1,4 +1,4 @@
-/* ── 热搜星空 ─────────────────────────────────────────────
+﻿/* ── 热搜星空 ─────────────────────────────────────────────
    一块全屏的夜空：热搜是几颗大星，点进去换到星团视图，
    中心星四周长出分支和小星；点小星，从底下滑出看山抱着星星的列表。
    字号整体按 14px 起步，最细的一档也有 13px，保证一眼能读。 */
@@ -281,17 +281,17 @@
 .topic-star .topic-label {
   position: absolute;
   left: 50%;
-  top: 18px;
+  top: 22px;
   transform: translateX(-50%);
-  width: 190px;
-  font-size: 13px;
-  line-height: 1.5;
+  width: 148px;
+  font-size: 11.5px;
+  line-height: 1.45;
   text-align: center;
-  color: rgba(212, 226, 248, .8);
+  color: rgba(214, 228, 252, .82);
   text-shadow: 0 2px 10px rgba(0, 0, 0, .95);
   pointer-events: none;
-  opacity: 0;
-  transition: opacity .2s ease;
+  opacity: .76;
+  transition: opacity .2s ease, color .2s ease;
 }
 
 .topic-star:hover .topic-label,

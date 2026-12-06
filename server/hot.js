@@ -36,7 +36,7 @@ function toItem(item, index) {
   };
 }
 
-async function hotList(limit = 6, force = false) {
+async function hotList(limit = 20, force = false) {
   if (!ACCESS_SECRET) return { ok: false, error: 'no_secret' };
 
   if (!force && cache.items.length && Date.now() - cache.at < CACHE_TTL) {
@@ -44,7 +44,7 @@ async function hotList(limit = 6, force = false) {
   }
 
   const ts = Math.floor(Date.now() / 1000);
-  const limitNum = Math.max(1, Math.min(Number(limit) || 6, 10));
+  const limitNum = Math.max(1, Math.min(Number(limit) || 20, 30));
   const url = `${API_URL}?Limit=${limitNum}`;
 
   const controller = new AbortController();
