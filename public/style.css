@@ -1652,7 +1652,7 @@ body.views .camp:hover {
   }
 }
 /* ── 信息安检门：整段文字走一次传送带 ─────────────────────── */
-body.check-page { background: #05070f; }
+body.check-page { background: #141b2a; }
 
 .gateway {
   position: relative;
@@ -1663,7 +1663,7 @@ body.check-page { background: #05070f; }
   overflow: hidden;
   background:
     radial-gradient(900px 420px at 50% -20%, rgba(37, 99, 235, .22) 0%, rgba(5, 7, 15, 0) 62%),
-    linear-gradient(180deg, #080d1a 0%, #05070f 100%);
+    linear-gradient(180deg, #1a2440 0%, #141b2a 100%);
   border: 1px solid rgba(120, 160, 255, .14);
 }
 
@@ -1887,11 +1887,11 @@ body.check-page .hero .sub { color: rgba(186, 202, 232, .52); }
 body.check-page .panel,
 body.check-page .intake,
 body.check-page #result {
-  background: rgba(255, 255, 255, .035) !important;
+  background: rgba(255, 255, 255, .06) !important;
   border: 1px solid rgba(120, 170, 255, .16) !important;
   color: #e8eefb;
   backdrop-filter: blur(14px);
-  box-shadow: 0 18px 44px rgba(0, 0, 0, .35);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, .28);
 }
 
 body.check-page .try-label { color: rgba(186, 202, 232, .58); }
@@ -1910,7 +1910,7 @@ body.check-page .chip:hover {
 }
 
 body.check-page textarea {
-  background: rgba(4, 8, 16, .6);
+  background: rgba(12, 18, 32, .55);
   border: 1px solid rgba(120, 170, 255, .2);
   color: #e8eefb;
 }
@@ -2032,3 +2032,24 @@ body.check-page .signal-tag {
 
 body.check-page .related-title { color: #93c5fd; }
 body.check-page .related-meta { color: rgba(148, 163, 184, .8); }
+/* 背景从纯黑抬到深蓝灰，别那么闷 */
+body.check-page {
+  background:
+    radial-gradient(1200px 700px at 50% -10%, rgba(37, 99, 235, .12) 0%, rgba(20, 27, 42, 0) 62%),
+    #141b2a;
+}
+
+body.check-page .gw-belt {
+  border-top: 1px solid rgba(140, 175, 255, .22);
+  border-bottom: 1px solid rgba(140, 175, 255, .16);
+}
+
+body.check-page .gw-stripes {
+  background-image: repeating-linear-gradient(90deg,
+    rgba(140, 175, 255, .13) 0px,
+    rgba(140, 175, 255, .13) 2px,
+    transparent 2px,
+    transparent 26px);
+}
+
+body.check-page .gw-status { color: rgba(186, 202, 232, .78); }
