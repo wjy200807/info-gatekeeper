@@ -53,9 +53,10 @@
   box-sizing: border-box;
   padding: 13px 14px;
   border-radius: 10px;
-  border: 1px solid rgba(128, 140, 160, 0.35);
-  background: rgba(127, 140, 160, 0.06);
-  color: inherit;
+  border: 1px solid rgba(150, 168, 200, 0.34);
+  background: rgba(12, 16, 30, 0.55);
+  color: #eaf1ff;
+  caret-color: #7db2ff;
   font: inherit;
   line-height: 1.7;
   resize: vertical;
@@ -63,7 +64,12 @@
 
 .cm-textarea:focus {
   outline: none;
-  border-color: #1f6feb;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.16);
+}
+
+.cm-textarea::placeholder {
+  color: rgba(178, 194, 224, 0.42);
 }
 
 .cm-url {
@@ -391,4 +397,68 @@
   .cm-kind {
     justify-self: start;
   }
+}
+
+
+/* ── 评论区：夜色广场 ───────────────────────────────── */
+body.cm-page {
+  background:
+    radial-gradient(920px 540px at 12% 8%, rgba(124, 58, 237, .17) 0%, rgba(11, 13, 26, 0) 62%),
+    radial-gradient(840px 500px at 88% 14%, rgba(59, 130, 246, .14) 0%, rgba(11, 13, 26, 0) 60%),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, .017) 0 1px, transparent 1px 96px),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, .017) 0 1px, transparent 1px 96px),
+    #0b0d1a;
+}
+
+.cm-plaza {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin: 16px 0 12px;
+}
+
+.cm-zone {
+  position: relative;
+  height: 118px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .032);
+  border: 1px solid rgba(255, 255, 255, .07);
+  overflow: hidden;
+}
+
+.cm-dots { position: absolute; inset: 0; }
+
+.cm-dot {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  animation: dotIn .38s ease both;
+}
+
+@keyframes dotIn {
+  from { opacity: 0; transform: translate(-50%, -50%) scale(.3); }
+  to   { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+
+.cm-zone.k-discuss .cm-dot { background: #38bdf8; box-shadow: 0 0 9px rgba(56, 189, 248, .65); }
+.cm-zone.k-fight   .cm-dot { background: #f87171; box-shadow: 0 0 9px rgba(248, 113, 113, .6); }
+.cm-zone.k-spam    .cm-dot { background: #fbbf24; box-shadow: 0 0 9px rgba(251, 191, 36, .6); }
+.cm-zone.k-chat    .cm-dot { background: #94a3b8; box-shadow: 0 0 8px rgba(148, 163, 184, .45); }
+
+.cm-zone-label {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 7px;
+  text-align: center;
+  font-size: 11.5px;
+  color: rgba(226, 236, 252, .72);
+  letter-spacing: .02em;
+}
+
+@media (max-width: 720px) {
+  .cm-plaza { grid-template-columns: repeat(2, 1fr); }
+  .cm-zone { height: 100px; }
 }

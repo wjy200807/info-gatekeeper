@@ -70,7 +70,42 @@
   }
 
   // ── 渲染：总览 ────────────────────────────────────────
-  function renderOverview(data, fallback, fallbackReason) {
+  
+  function renderPlaza(data) {
+    const plaza = $('cm-plaza');
+    if (!plaza) return;
+    plaza.innerHTML = '';
+    const groups = {};
+    for (const it of data.items) {
+      const k = it.kind || 'chat';
+      (groups[k] = groups[k] || []).push(it);
+    }
+    const labels = { discuss: '在讨论', fight: '在吵架', spam: '复读刷量', chat: '闲聊' };
+    for (const k of KIND_ORDER) {
+      const items = groups[k] || [];
+      if (!items.length) continue;
+      const zone = document.createElement('div');
+      zone.className = 'cm-zone k-' + k;
+      const dots = document.createElement('div');
+      dots.className = 'cm-dots';
+      for (const it of items) {
+        const d = document.createElement('i');
+        d.className = 'cm-dot';
+        d.style.left = (10 + Math.random() * 80) + '%';
+        d.style.top = (14 + Math.random() * 62) + '%';
+        d.title = (it.content || '').slice(0, 40);
+        dots.appendChild(d);
+      }
+      const label = document.createElement('span');
+      label.className = 'cm-zone-label';
+      label.textContent = (labels[k] || k) + ' · ' + items.length;
+      zone.appendChild(dots);
+      zone.appendChild(label);
+      plaza.appendChild(zone);
+    }
+  }
+
+function renderOverview(data, fallback, fallbackReason) {
     const total = data.items.length;
     $('cm-head').textContent = data.verdict || (fallback ? '只做了重复检测' : '分析完成');
 
@@ -88,6 +123,8 @@
     } else {
       focus.hidden = true;
     }
+
+    renderPlaza(data);
 
     const bar = $('cm-bar');
     const legend = $('cm-legend');
