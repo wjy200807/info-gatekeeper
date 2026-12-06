@@ -10,7 +10,7 @@
 <meta property="og:site_name" content="知乎信息工具箱">
 <link rel="stylesheet" href="./style.css">
 </head>
-<body>
+<body class="tool-page check-page">
 
 <header class="topbar">
   <div class="wrap topbar-inner">
@@ -40,7 +40,31 @@
 
 <main class="wrap">
 
-  <section class="panel">
+
+<div class="gateway" id="gateway">
+  <div class="gw-stars"></div>
+  <div class="gw-door">
+    <span class="gw-door-top"></span>
+    <span class="gw-lamp" id="gw-lamp"></span>
+  </div>
+  <div class="gw-belt">
+    <div class="gw-stripes"></div>
+    <div class="gw-card" id="gw-card" hidden>
+      <p class="gw-card-text" id="gw-card-text"></p>
+    </div>
+  </div>
+  <img class="gw-guard" src="./kanshan/idle320.webp" alt="看山在门口" width="120" height="120">
+  <p class="gw-status" id="gw-status">把要检查的一段字放上传送带</p>
+</div>
+
+<section class="verdict" id="verdict" hidden>
+  <span class="verdict-badge" id="verdict-badge">—</span>
+  <p class="verdict-line" id="verdict-line"></p>
+  <button class="verdict-more" id="verdict-more" type="button">看体检详情 →</button>
+</section>
+
+
+  <section class="panel intake" id="intake">
     <div class="try-row">
       <span class="try-label">没想好贴什么？试试这个</span>
       <div id="sample-buttons" class="sample-buttons"></div>
@@ -51,7 +75,7 @@
 
     <div class="actions">
       <span id="counter" class="counter">0 / 3000 字</span>
-      <button id="analyze" class="btn-main" type="button">看看该不该信</button>
+      <button id="analyze" class="btn-main" type="button">送进安检门</button>
     </div>
   </section>
 

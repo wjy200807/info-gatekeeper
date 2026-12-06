@@ -100,7 +100,14 @@ let waitingTimer = null;
 function startWaiting() {
   show(el.result, false);
   show(el.error, false);
-  show(el.waiting, true);
+  show(el.verdict, false);
+  show(el.waiting, false);
+  if (el.gwCard) {
+    show(el.gwCard, true);
+    el.gwCard.classList.add('is-scanning');
+  }
+  if (el.gwLamp) el.gwLamp.className = 'gw-lamp is-scanning';
+  if (el.gwStatus) el.gwStatus.textContent = '正在过安检…';
   let i = 0;
   el.waitingText.textContent = WAITING_LINES[0];
   waitingTimer = setInterval(() => {
@@ -123,6 +130,40 @@ function showError(msg) {
   show(el.error, true);
   clearTimeout(errorTimer);
   errorTimer = setTimeout(() => show(el.error, false), 6000);
+}
+
+/* ── 安检门元素 ── */
+el.gwCard = document.getElementById('gw-card');
+el.gwCardText = document.getElementById('gw-card-text');
+el.gwStatus = document.getElementById('gw-status');
+el.gwLamp = document.getElementById('gw-lamp');
+el.verdict = document.getElementById('verdict');
+el.verdictBadge = document.getElementById('verdict-badge');
+el.verdictLine = document.getElementById('verdict-line');
+el.verdictMore = document.getElementById('verdict-more');
+
+const VERDICT_MAP = {
+  '可继续参考': { cls: 'is-ok', badge: '放行', lamp: 'is-ok', line: '这道过了。依据比较扎实，可以继续读。' },
+  '建议交叉核对': { cls: 'is-warn', badge: '抽检', lamp: 'is-warn', line: '机器说：先别全信，去别处对一眼。' },
+  '谨慎对待': { cls: 'is-alert', badge: '拦下', lamp: 'is-alert', line: '这道过不去。多半是情绪或推广，别急着信。' }
+};
+
+let pendingVerdict = null;
+
+function showVerdict(data) {
+  stopWaiting();
+  pendingVerdict = data;
+  el.gwCard.classList.remove('is-scanning');
+  const r = data.result || {};
+  const v = VERDICT_MAP[r.credibility] ||
+    { cls: 'is-unknown', badge: '待定', lamp: '', line: '机器也拿不准，建议自己再看两眼。' };
+  el.verdict.className = 'verdict ' + v.cls;
+  el.verdictBadge.textContent = v.badge;
+  el.verdictLine.textContent = r.note || v.line;
+  if (el.gwLamp) el.gwLamp.className = 'gw-lamp ' + v.lamp;
+  if (el.gwStatus) el.gwStatus.textContent = '判定：' + v.badge;
+  show(el.verdict, true);
+  el.verdict.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 
 function render(result, fallback, related, fallbackReason) {
@@ -228,6 +269,7 @@ async function analyze() {
   el.analyze.textContent = '分析中…';
   const scanText = document.getElementById('scan-text');
   if (scanText) scanText.textContent = text.slice(0, 420);
+  if (el.gwCardText) el.gwCardText.textContent = text.slice(0, 80);
   startWaiting();
 
   const ctrl = new AbortController();
@@ -246,7 +288,7 @@ async function analyze() {
       showError(data.message || '分析失败，请稍后重试。');
       return;
     }
-    render(data.result, data.fallback, data.related, data.fallbackReason);
+    showVerdict(data);
 
     // 登录状态下把这次结果存进「我的记录」；没登录就静默跳过，
     // 不弹提示、不打断分析流程。保存失败也不影响结果展示。
@@ -269,6 +311,14 @@ async function analyze() {
 }
 
 el.analyze.addEventListener('click', analyze);
+
+if (el.verdictMore) {
+  el.verdictMore.addEventListener('click', () => {
+    if (!pendingVerdict) return;
+    show(el.verdict, false);
+    render(pendingVerdict.result, pendingVerdict.fallback, pendingVerdict.related, pendingVerdict.fallbackReason);
+  });
+}
 
 el.input.addEventListener('keydown', (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') analyze();
