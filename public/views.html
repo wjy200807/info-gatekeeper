@@ -63,6 +63,15 @@
 
   <section class="card result hidden" id="result">
     <h2 class="vs-question" id="question"></h2>
+    <div class="round-table" id="round-table">
+      <div class="rt-table"></div>
+      <div class="rt-hub">
+        <span class="rt-hub-label">争的是</span>
+        <p class="rt-hub-text" id="rt-dispute"></p>
+      </div>
+      <div class="rt-seats" id="rt-seats"></div>
+    </div>
+
     <div class="camps" id="camps"></div>
 
     <div class="vs-rows">
@@ -211,6 +220,40 @@
     return box;
   }
 
+  function renderTable(camps, dispute) {
+    var box = document.getElementById('rt-dispute');
+    var seats = document.getElementById('rt-seats');
+    if (!seats) return;
+    if (box) box.textContent = dispute || '这批回答没有明显分歧。';
+
+    seats.innerHTML = '';
+    var n = camps.length;
+    if (!n) return;
+
+    camps.forEach(function (c, i) {
+      var angle = -Math.PI / 2 + (Math.PI * 2 * i) / n;
+      var x = 50 + Math.cos(angle) * 37;
+      var y = 50 + Math.sin(angle) * 36;
+
+      var seat = el('button', 'rt-seat');
+      seat.setAttribute('type', 'button');
+      seat.style.left = x + '%';
+      seat.style.top = y + '%';
+      seat.appendChild(el('span', 'rt-seat-label', c.label || '一方'));
+      seat.appendChild(el('span', 'rt-seat-claim', c.claim || ''));
+
+      seat.addEventListener('click', function () {
+        var target = document.querySelector('.camp[data-i="' + i + '"]');
+        if (!target) return;
+        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        target.classList.add('is-focus');
+        setTimeout(function () { target.classList.remove('is-focus'); }, 1800);
+      });
+
+      seats.appendChild(seat);
+    });
+  }
+
   function render(data, sources) {
     // 预设话题给的是完整问题；自由输入给的是关键词，包成「围绕「X」」更像人话
     var q = (data.question || (current && current.question) || '').trim();
@@ -218,8 +261,9 @@
     els.question.textContent = q;
 
     els.camps.innerHTML = '';
-    data.camps.forEach(function (c) {
+    data.camps.forEach(function (c, ci) {
       var card = el('div', 'camp');
+      card.setAttribute('data-i', String(ci));
       var head = el('div', 'camp-head');
       head.appendChild(el('span', 'camp-label', c.label));
       head.appendChild(el('span', 'camp-claim', c.claim));
@@ -259,6 +303,7 @@
     }
 
     els.foot.textContent = '以上归纳由模型完成，可能与你的理解不同；每条说法都挂了原回答出处，建议点开核一遍。';
+    renderTable(data.camps || [], data.dispute || '');
     show(els.result);
     showQuizEntry();
   }

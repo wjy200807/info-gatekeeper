@@ -2318,3 +2318,192 @@ body.draft-page .draft-guard {
 @media (max-width: 720px) {
   body.draft-page .draft-guard { width: 84px; height: 84px; right: 12px; }
 }
+/* ── 谁在怎么说：一张俯视的圆桌 ──────────────────────────── */
+body.views {
+  background:
+    radial-gradient(1100px 620px at 50% -6%, rgba(170, 120, 70, .16) 0%, rgba(24, 19, 16, 0) 62%),
+    #16120f;
+}
+
+body.views .tool-hero {
+  background: transparent;
+  border-bottom: 1px solid rgba(255, 255, 255, .07);
+}
+
+body.views .tool-hero h1 { color: #fdf6ec; }
+body.views .tool-hero .lead { color: rgba(228, 214, 196, .66); }
+
+body.views .panel {
+  background: rgba(255, 255, 255, .045);
+  border: 1px solid rgba(200, 160, 110, .2);
+  color: #f3ead9;
+}
+
+body.views .panel-label { color: rgba(228, 214, 196, .62); }
+
+body.views .topic-chips .chip {
+  background: rgba(255, 255, 255, .06);
+  border: 1px solid rgba(200, 160, 110, .25);
+  color: #ecdfc9;
+}
+
+body.views .topic-chips .chip.active {
+  background: rgba(180, 120, 60, .28);
+  border-color: rgba(220, 170, 110, .6);
+  color: #fff7ea;
+}
+
+body.views .topic-custom input {
+  background: rgba(10, 8, 6, .55);
+  border: 1px solid rgba(200, 160, 110, .22);
+  color: #f3ead9;
+}
+
+body.views .topic-go {
+  background: #9a5b28;
+  color: #fff6e9;
+}
+
+body.views #result {
+  background: rgba(255, 255, 255, .045);
+  border: 1px solid rgba(200, 160, 110, .18);
+  color: #f3ead9;
+}
+
+body.views .vs-question { color: #fdf6ec; }
+body.views .vs-key { color: rgba(228, 214, 196, .6); }
+body.views .vs-val { color: #f3ead9; }
+
+/* 圆桌 */
+.round-table {
+  position: relative;
+  height: 430px;
+  margin: 6px auto 22px;
+  max-width: 720px;
+}
+
+.rt-table {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 300px;
+  height: 300px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 40% 32%, #8a6a4a 0%, #6d5238 46%, #46331f 100%);
+  box-shadow:
+    inset 0 0 46px rgba(0, 0, 0, .55),
+    0 26px 54px rgba(0, 0, 0, .5);
+}
+
+.rt-table::after {
+  content: '';
+  position: absolute;
+  inset: 16px;
+  border-radius: 50%;
+  border: 1px dashed rgba(255, 230, 190, .18);
+}
+
+.rt-hub {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 186px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #fdf6ec;
+  box-shadow: 0 12px 26px rgba(0, 0, 0, .45);
+  text-align: center;
+  z-index: 3;
+}
+
+.rt-hub-label {
+  display: block;
+  font-size: 12px;
+  letter-spacing: .12em;
+  color: #a8845c;
+  margin-bottom: 6px;
+}
+
+.rt-hub-text {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #3b2f24;
+}
+
+.rt-seats { position: absolute; inset: 0; pointer-events: none; }
+
+.rt-seat {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 170px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 240, 215, .22);
+  background: rgba(30, 24, 18, .82);
+  backdrop-filter: blur(6px);
+  color: #f3ead9;
+  text-align: left;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: transform .15s ease, border-color .15s ease, background .15s ease;
+  box-shadow: 0 10px 22px rgba(0, 0, 0, .4);
+}
+
+.rt-seat:hover {
+  transform: translate(-50%, -50%) scale(1.04);
+  border-color: rgba(220, 170, 110, .6);
+  background: rgba(46, 34, 24, .92);
+}
+
+.rt-seat-label {
+  display: block;
+  font-size: 12.5px;
+  color: #e8b878;
+  margin-bottom: 4px;
+  letter-spacing: .04em;
+}
+
+.rt-seat-claim {
+  display: block;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: rgba(243, 234, 217, .82);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+body.views .camp {
+  background: #fdf6ec;
+  border: 1px solid #e8d9c4;
+  color: #3b2f24;
+  transition: box-shadow .2s ease, transform .2s ease;
+}
+
+body.views .camp.is-focus {
+  box-shadow: 0 0 0 3px rgba(220, 170, 110, .7), 0 16px 34px rgba(0, 0, 0, .3);
+  transform: translateY(-2px);
+}
+
+body.views .camp-label { color: #9a5b28; }
+body.views .camp-claim { color: #3b2f24; }
+body.views .camp-points li { color: #4a3c2d; }
+body.views .camp-src { color: #8a745c; }
+
+body.views .vs-rows, body.views .vs-row { border-color: rgba(255, 255, 255, .08); }
+
+body.views .about { color: rgba(228, 214, 196, .5); }
+body.views .about h2, body.views .about h3 { color: rgba(240, 232, 220, .8); }
+body.views .about p { color: rgba(228, 214, 196, .56); }
+
+@media (max-width: 720px) {
+  .round-table { height: 300px; }
+  .rt-table { width: 220px; height: 220px; }
+  .rt-hub { width: 150px; }
+  .rt-seat { width: 124px; }
+}
