@@ -37,7 +37,7 @@ function toAnswer(item) {
   const excerpt = String(item.ContentText || '')
     .replace(/\s+/g, ' ')
     .trim()
-    .slice(0, 380);
+    .slice(0, 1600);
   return {
     title,
     author: String(item.AuthorName || ''),

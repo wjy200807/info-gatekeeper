@@ -594,3 +594,58 @@ body.hot { background: #05070f; }
     padding: 0 18px;
   }
 }
+
+
+/* ── 手机端：顶部按钮不打架、面板能滚到底 ───────────────── */
+@media (max-width: 720px) {
+  .sky-hint {
+    top: 76px;
+    width: auto;
+    max-width: calc(100vw - 130px);
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 12.5px;
+    line-height: 1.5;
+  }
+
+  .cluster-back,
+  .sky-refresh,
+  .cluster-refresh {
+    top: 16px;
+    font-size: 13px;
+    padding: 9px 13px;
+  }
+
+  .cluster-back { left: 12px; }
+  .sky-refresh,
+  .cluster-refresh { right: 12px; }
+
+  .cluster-title {
+    position: static;
+    margin: 96px auto 0;
+    width: 86vw;
+    font-size: 15px;
+    line-height: 1.55;
+  }
+
+  .star-panel {
+    max-height: 78vh;
+    padding: 18px 16px 22px;
+    border-radius: 20px 20px 0 0;
+  }
+
+  .panel-head {
+    flex-wrap: wrap;
+    gap: 10px;
+    padding-right: 40px;
+  }
+
+  .panel-title { font-size: 15.5px; line-height: 1.5; }
+
+  .panel-list { gap: 10px; }
+
+  .panel-list .row-excerpt {
+    font-size: 13.5px;
+    line-height: 1.72;
+  }
+}
