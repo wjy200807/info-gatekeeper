@@ -1,4 +1,4 @@
-﻿:root {
+:root {
   --ink: #1a1a1a;
   --ink-soft: #5c6269;
   --line: #e4e7eb;
@@ -1435,3 +1435,31 @@ a.tool-card:hover {
 }
 .ext-link:hover { border-bottom-color: var(--brand); }
 
+
+.thumb-e {
+  background:
+    radial-gradient(120px 120px at 30% 30%, rgba(196, 181, 253, .42) 0%, rgba(196, 181, 253, 0) 70%),
+    radial-gradient(100px 100px at 78% 72%, rgba(147, 197, 253, .34) 0%, rgba(147, 197, 253, 0) 70%),
+    linear-gradient(150deg, #3b1d78 0%, #1e1b4b 55%, #101433 100%);
+}
+
+.thumb-e .thumb-glyph {
+  text-shadow: 0 4px 18px rgba(0, 0, 0, .45);
+}
+
+.quiz .topbar { border-bottom: 1px solid rgba(255, 255, 255, .08); }
+body.quiz #auth-slot { margin-left: 4px; }
+/* 五件工具时，最后一张横跨整行，避免右边空一块 */
+.tool-grid .tool-card:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
+.tool-grid .tool-card:last-child:nth-child(odd) .tool-thumb {
+  height: 168px;
+}
+
+.tool-grid .tool-card:last-child:nth-child(odd) .tool-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}

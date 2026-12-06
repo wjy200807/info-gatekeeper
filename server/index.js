@@ -28,6 +28,7 @@ const oauth = require('./oauth');
 const views = require('./views');
 const draft = require('./draft');
 const hot = require('./hot');
+const quiz = require('./quiz');
 
 // ── 读取 .env（仅本地开发；部署后环境变量由平台注入）──────
 (function loadEnv() {
@@ -281,6 +282,61 @@ async function handleHot(req, res) {
 }
 
 // ── /api/hot/related：点开一颗星，看这个话题下面谁在说 ────
+async function handleQuiz(req, res) {
+  if (req.method !== 'GET') {
+    return sendJson(res, 405, { ok: false, message: '请求方式不支持' });
+  }
+
+  let topic = '';
+  try {
+    const parsed = new URL(req.url, 'http://localhost');
+    topic = String(parsed.searchParams.get('topic') || '').trim().slice(0, 60);
+  } catch (_) {
+    topic = '';
+  }
+
+  if (!topic) return sendJson(res, 400, { ok: false, message: '缺少话题。' });
+  if (!API_KEY) return sendJson(res, 503, { ok: false, error: 'no_key', message: '模型还没配置，出不了题。' });
+
+  const found = await zhihuSearch.search(topic, 10);
+  if (!found.ok || !Array.isArray(found.answers) || found.answers.length < 3) {
+    const message = found.error === 'no_secret'
+      ? '知乎搜索凭证还没配，暂时出不了题。'
+      : '这个话题下没捞到足够的回答，换一个试试。';
+    return sendJson(res, 200, { ok: false, message });
+  }
+
+  try {
+    const raw = await callModelRaw(quiz.SYSTEM_PROMPT, quiz.buildUserPrompt(topic, found.answers));
+    const data = quiz.normalize(raw, found.answers.length);
+    if (!data) return sendJson(res, 200, { ok: false, message: '这次的题没出好，再试一次。' });
+
+    const questions = data.questions.map((q) => {
+      const src = found.answers[q.sourceIndex] || found.answers[0] || {};
+      return {
+        stem: q.stem,
+        options: q.options,
+        answer: q.answer,
+        why: q.why,
+        source: {
+          title: src.title || '',
+          author: src.author || '',
+          url: src.url || ''
+        }
+      };
+    });
+
+    return sendJson(res, 200, {
+      ok: true,
+      topic,
+      questions,
+      total: found.answers.length,
+      cached: !!found.cached
+    });
+  } catch (err) {
+    return sendJson(res, 200, { ok: false, message: '出题的时候卡住了，再试一次。' });
+  }
+}
 async function handleHotRelated(req, res) {
   if (req.method !== 'GET') {
     return sendJson(res, 405, { ok: false, message: '请求方式不支持' });
@@ -558,6 +614,7 @@ const server = http.createServer((req, res) => {
   if (url === '/api/views') return handleViews(req, res);
   if (url === '/api/draft-check') return handleDraft(req, res);
   if (url === '/api/hot') return handleHot(req, res);
+  if (url === '/api/quiz') return handleQuiz(req, res);
   if (url.startsWith('/api/hot/related')) return handleHotRelated(req, res);
   if (url === '/api/views/topics') {
     return sendJson(res, 200, { ok: true, topics: zhihuSources.topics() });

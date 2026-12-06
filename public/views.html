@@ -7,6 +7,7 @@
 <meta name="description" content="关于一件事，知乎上的人常常各说各的。把它们摊开，看谁在说什么、争的到底是哪一点。">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./quiz.css">
 </head>
 <body class="tool-page views">
 
@@ -84,6 +85,16 @@
     <p class="vs-foot" id="foot"></p>
   </section>
 
+
+  <section class="card quiz-inline hidden" id="quiz-inline">
+    <div class="quiz-inline-head" id="quiz-inline-head">
+      <span class="quiz-inline-kicker">测一测</span>
+      <h3 class="quiz-inline-title">你真的读懂这几种说法了吗</h3>
+      <p class="quiz-inline-sub">看山从这几条回答里出三道题：前提、争议、以及哪句话最容易被读过头。答完才告诉你答案和出处。</p>
+      <button class="btn-primary" id="quiz-inline-start" type="button">出三道题</button>
+    </div>
+    <div class="quiz-inline-body" id="quiz-inline-body" hidden></div>
+  </section>
   <section class="card fallback hidden" id="fallback">
     <h3 class="fallback-title" id="fallback-title">这一次没整理出来</h3>
     <p class="fallback-text" id="fallback-text"></p>
@@ -121,6 +132,10 @@
     missing: document.getElementById('missing'),
     missingKey: document.getElementById('missing-key'),
     foot: document.getElementById('foot'),
+    quizInline: document.getElementById('quiz-inline'),
+    quizInlineHead: document.getElementById('quiz-inline-head'),
+    quizInlineStart: document.getElementById('quiz-inline-start'),
+    quizInlineBody: document.getElementById('quiz-inline-body'),
     loadingSub: document.getElementById('loading-sub'),
     topicInput: document.getElementById('topic-input'),
     topicGo: document.getElementById('topic-go')
@@ -245,8 +260,200 @@
 
     els.foot.textContent = '以上归纳由模型完成，可能与你的理解不同；每条说法都挂了原回答出处，建议点开核一遍。';
     show(els.result);
+    showQuizEntry();
   }
 
+
+  // ── 融合的「测一测」：读完各方说法，再做三道题 ──────────────
+  var quizState = { questions: [], picks: [], busy: false };
+  var QUIZ_KEYS = ['A', 'B', 'C', 'D'];
+  var QUIZ_TYPES = ['前提', '辨析', '陷阱'];
+
+  function escapeHtml(text) {
+    return String(text || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function showQuizEntry() {
+    if (!els.quizInline) return;
+    quizState.questions = [];
+    quizState.picks = [];
+    els.quizInlineBody.innerHTML = '';
+    els.quizInlineBody.hidden = true;
+    els.quizInlineHead.hidden = false;
+    els.quizInlineStart.disabled = false;
+    els.quizInlineStart.textContent = '出三道题';
+    show(els.quizInline);
+  }
+
+  function startQuiz() {
+    if (quizState.busy) return;
+    var topic = (current && current.label) || '';
+    if (!topic) return;
+
+    quizState.busy = true;
+    els.quizInlineStart.disabled = true;
+    els.quizInlineStart.textContent = '正在出题…';
+    els.quizInlineBody.hidden = false;
+    els.quizInlineBody.innerHTML = '<p class="quiz-inline-loading">看山正在读这几条回答，出三道题，十几秒就好。</p>';
+
+    fetch('./api/quiz?topic=' + encodeURIComponent(topic), { headers: { Accept: 'application/json' } })
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        if (!data || !data.ok || !Array.isArray(data.questions) || !data.questions.length) {
+          els.quizInlineBody.innerHTML = '<p class="quiz-inline-error">' + escapeHtml((data && data.message) || '这次没出成题，换一个话题再试。') + '</p>';
+          els.quizInlineStart.disabled = false;
+          els.quizInlineStart.textContent = '再试一次';
+          return;
+        }
+        quizState.questions = data.questions;
+        quizState.picks = data.questions.map(function () { return -1; });
+        renderQuizQuestions();
+      })
+      .catch(function () {
+        els.quizInlineBody.innerHTML = '<p class="quiz-inline-error">网络好像断了，再试一次。</p>';
+        els.quizInlineStart.disabled = false;
+        els.quizInlineStart.textContent = '再试一次';
+      })
+      .then(function () {
+        quizState.busy = false;
+      });
+  }
+
+  function renderQuizQuestions() {
+    els.quizInlineHead.hidden = true;
+    els.quizInlineBody.innerHTML = '';
+
+    quizState.questions.forEach(function (q, qi) {
+      var card = el('article', 'question');
+      var head = el('div', 'question-head');
+      head.appendChild(el('span', 'question-no', '第 ' + (qi + 1) + ' 题'));
+      head.appendChild(el('span', 'question-type', QUIZ_TYPES[qi] || ''));
+
+      card.appendChild(head);
+      card.appendChild(el('h3', 'question-stem', q.stem));
+
+      var opts = el('div', 'options');
+      q.options.forEach(function (text, oi) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'option';
+        btn.setAttribute('data-q', qi);
+        btn.setAttribute('data-o', oi);
+        btn.appendChild(el('span', 'option-key', QUIZ_KEYS[oi] || String(oi + 1)));
+        btn.appendChild(el('span', null, text));
+        btn.addEventListener('click', function () { pickQuiz(qi, oi); });
+        opts.appendChild(btn);
+      });
+      card.appendChild(opts);
+      els.quizInlineBody.appendChild(card);
+    });
+
+    var actions = el('div', 'quiz-actions');
+    var submit = document.createElement('button');
+    submit.type = 'button';
+    submit.className = 'btn-primary';
+    submit.id = 'quiz-inline-submit';
+    submit.disabled = true;
+    submit.textContent = '交卷';
+    submit.addEventListener('click', gradeQuiz);
+    actions.appendChild(submit);
+    els.quizInlineBody.appendChild(actions);
+  }
+
+  function pickQuiz(qi, oi) {
+    quizState.picks[qi] = oi;
+    var nodes = els.quizInlineBody.querySelectorAll('.option[data-q="' + qi + '"]');
+    for (var i = 0; i < nodes.length; i += 1) {
+      nodes[i].classList.toggle('is-picked', Number(nodes[i].getAttribute('data-o')) === oi);
+    }
+    var submit = document.getElementById('quiz-inline-submit');
+    if (submit) {
+      submit.disabled = !quizState.picks.every(function (p) { return p >= 0; });
+    }
+  }
+
+  function gradeQuiz() {
+    var total = quizState.questions.length;
+    var right = 0;
+    quizState.questions.forEach(function (q, qi) {
+      if (quizState.picks[qi] === q.answer) right += 1;
+    });
+
+    els.quizInlineBody.innerHTML = '';
+
+    var summary = el('div', 'result-summary');
+    var score = el('div', 'score');
+    score.innerHTML = right + ' / ' + total + '<span>题答对</span>';
+    summary.appendChild(score);
+    summary.appendChild(el('p', 'line', quizSummaryLine(right, total)));
+    els.quizInlineBody.appendChild(summary);
+
+    quizState.questions.forEach(function (q, qi) {
+      var correct = quizState.picks[qi] === q.answer;
+      var item = el('article', 'result-item ' + (correct ? 'is-right' : 'is-wrong'));
+
+      var head = el('div', 'result-head');
+      head.appendChild(el('span', 'result-mark', correct ? '答对了' : '这题没答对'));
+      head.appendChild(el('span', 'question-type', '第 ' + (qi + 1) + ' 题 · ' + (QUIZ_TYPES[qi] || '')));
+      item.appendChild(head);
+      item.appendChild(el('p', 'result-stem', q.stem));
+
+      if (!correct) {
+        var picked = el('p', 'result-line');
+        picked.innerHTML = '你选的是 <b>' + (QUIZ_KEYS[quizState.picks[qi]] || '-') + '</b>：' + escapeHtml(q.options[quizState.picks[qi]] || '');
+        item.appendChild(picked);
+      }
+
+      var ans = el('p', 'result-line');
+      ans.innerHTML = '正确答案 <b>' + (QUIZ_KEYS[q.answer] || '-') + '</b>：' + escapeHtml(q.options[q.answer] || '');
+      item.appendChild(ans);
+
+      if (q.why) {
+        var why = el('p', 'result-line');
+        why.innerHTML = '<b>为什么：</b>' + escapeHtml(q.why);
+        item.appendChild(why);
+      }
+
+      if (q.source && q.source.url) {
+        var a = document.createElement('a');
+        a.className = 'result-source';
+        a.href = q.source.url;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+        a.textContent = '回到原回答：' + String(q.source.title || '查看').slice(0, 26) + ' ↗';
+        item.appendChild(a);
+      }
+
+      els.quizInlineBody.appendChild(item);
+    });
+
+    var again = el('div', 'quiz-actions');
+    var retry = document.createElement('button');
+    retry.type = 'button';
+    retry.className = 'btn-ghost';
+    retry.textContent = '换个话题再测';
+    retry.addEventListener('click', function () {
+      els.quizInlineBody.innerHTML = '';
+      els.quizInlineBody.hidden = true;
+      els.quizInlineHead.hidden = false;
+      els.quizInlineStart.disabled = false;
+      els.quizInlineStart.textContent = '出三道题';
+      els.quizInline.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+    again.appendChild(retry);
+    els.quizInlineBody.appendChild(again);
+  }
+
+  function quizSummaryLine(right, total) {
+    if (right === total) return '三题全中。你不是在读字，你是真的在看懂每条说法站在什么前提上。';
+    if (right === total - 1) return '差一题。大部分意思抓住了，但还有一处容易被「单方经验」或「个别案例」带走。';
+    if (right >= 1) return '对了一半以上。读到了表面信息，但争论的前提和边界还不够清楚——这恰恰是多数人被标题骗的原因。';
+    return '一题都没对。别灰心，这正说明这类内容的陷阱藏得深：它不是错，而是「只对一半」。回头看看每题的解释。';
+  }
   function showFallback(title, text) {
     els.fallbackTitle.textContent = title;
     els.fallbackText.textContent = text;
@@ -363,6 +570,9 @@
     }
   });
 
+  if (els.quizInlineStart) {
+    els.quizInlineStart.addEventListener('click', startQuiz);
+  }
   els.retry.addEventListener('click', function () {
     if (!current) return;
     if (current.query) loadQuery(current.query);

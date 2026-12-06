@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f7f9">
+  <title>读懂了吗 · 知乎信息工具箱</title>
+  <meta property="og:title" content="读懂了吗 · 知乎信息工具箱">
+  <meta property="og:description" content="看完一条热搜和十条回答，看山出三道题，看你是不是真读懂了。">
+  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./quiz.css">
+</head>
+<body class="tool-page quiz">
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="./tools.html">
+        <span class="brand-mark">守</span>
+        <span class="brand-name">知乎信息工具箱</span>
+      </a>
+      <div class="brand-right">
+        <span class="brand-sub">读懂了吗</span>
+        <a class="top-link" href="./tools.html">← 返回工具箱</a>
+        <span id="auth-slot" class="auth-slot"></span>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap quiz-wrap">
+    <section class="quiz-hero">
+      <h1>读懂了吗</h1>
+      <p class="sub">看完一条热搜和它下面的回答，看山出三道题，看看你是不是真读懂了。</p>
+      <p class="note">不考记忆细节，考的是：谁在说什么、结论要什么前提、哪句话容易被读过头。</p>
+    </section>
+
+    <section id="quiz-setup" class="quiz-card">
+      <p class="quiz-label">选一个话题</p>
+      <div class="quiz-topics" id="quiz-topics">
+        <button class="chip" type="button" data-topic="房东不退押金怎么办">房东不退押金</button>
+        <button class="chip" type="button" data-topic="热玛吉值不值得做">热玛吉值不值得做</button>
+        <button class="chip" type="button" data-topic="养生谣言怎么辨别">养生谣言怎么辨</button>
+        <button class="chip" type="button" data-topic="考研二战值不值">考研二战值不值</button>
+      </div>
+      <div class="quiz-custom">
+        <input id="quiz-input" type="text" maxlength="60" placeholder="或者自己输入一个话题，比如「年轻人该不该买房」">
+        <button id="quiz-go" class="btn-primary" type="button">出题</button>
+      </div>
+      <p id="quiz-status" class="quiz-status" role="status"></p>
+    </section>
+
+    <section id="quiz-loading" class="quiz-card quiz-loading" hidden>
+      <img class="quiz-fox" src="./kanshan/computer320.webp" alt="看山正在读回答" width="96" height="96">
+      <div>
+        <p class="quiz-loading-title">看山正在读这些回答，然后出三道题……</p>
+        <p class="quiz-loading-sub">要读十来条，大概十几秒。</p>
+      </div>
+    </section>
+
+    <section id="quiz-form" class="quiz-form" hidden>
+      <div id="quiz-questions"></div>
+      <div class="quiz-actions">
+        <button id="quiz-submit" class="btn-primary" type="button" disabled>交卷</button>
+        <button id="quiz-restart" class="btn-ghost" type="button">换一个话题</button>
+      </div>
+    </section>
+
+    <section id="quiz-result" class="quiz-result" hidden></section>
+
+    <section class="quiz-about">
+      <h2>这个工具在做什么</h2>
+      <p>前面两个工具帮你判断「该不该信」和「大家在争什么」。这一件是读完之后的事：出三道题，看你有没有把它们说的东西真的看进去。</p>
+      <p>题目来自知乎开放平台「知乎搜索」返回的回答，由模型归纳成题；正确答案和解析都指向原回答，可以点回去看。</p>
+      <h2>它会错</h2>
+      <p>出题由模型完成，可能出一道本身就有歧义的题，也可能把某条回答的意思理解偏。看到不对劲的题，直接换一个话题重来就好。</p>
+    </section>
+  </main>
+
+  <script src="./auth.js"></script>
+  <script src="./quiz.js"></script>
+</body>
+</html>

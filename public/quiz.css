@@ -1,0 +1,438 @@
+/* ── 读懂了吗 ─────────────────────────────────────────────
+   选话题 → 看山出三道题 → 点选交卷 → 每题给解析和出处。 */
+
+.quiz-wrap {
+  padding-bottom: 72px;
+}
+
+.quiz-hero {
+  padding: 46px 0 26px;
+}
+
+.quiz-hero h1 {
+  margin: 0;
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: -.01em;
+  color: #101828;
+}
+
+.quiz-hero .sub {
+  margin: 12px 0 0;
+  font-size: 16px;
+  line-height: 1.7;
+  color: #475467;
+}
+
+.quiz-hero .note {
+  margin: 8px 0 0;
+  font-size: 13.5px;
+  line-height: 1.7;
+  color: #98a2b3;
+}
+
+/* 选话题 */
+.quiz-card {
+  background: #fff;
+  border: 1px solid #e8ecf3;
+  border-radius: 16px;
+  padding: 24px 26px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, .07);
+}
+
+.quiz-label {
+  margin: 0 0 14px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #667085;
+}
+
+.quiz-topics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.chip {
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1px solid #e0e6f0;
+  background: #f8fafc;
+  color: #344054;
+  font-size: 14px;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background .16s ease, border-color .16s ease, color .16s ease;
+}
+
+.chip:hover {
+  background: #eff4fb;
+  border-color: #b9d0ee;
+}
+
+.chip.is-active {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #fff;
+}
+
+.quiz-custom {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.quiz-custom input {
+  flex: 1;
+  min-width: 0;
+  padding: 11px 14px;
+  border-radius: 10px;
+  border: 1px solid #dde3ee;
+  background: #fbfcfe;
+  font-size: 14.5px;
+  font-family: inherit;
+  color: #1d2939;
+}
+
+.quiz-custom input:focus {
+  outline: none;
+  border-color: #7aa7e0;
+  background: #fff;
+}
+
+.btn-primary {
+  padding: 11px 22px;
+  border-radius: 10px;
+  border: none;
+  background: #2563eb;
+  color: #fff;
+  font-size: 14.5px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background .16s ease;
+}
+
+.btn-primary:hover { background: #1d4ed8; }
+.btn-primary:disabled { background: #c3cbdb; cursor: default; }
+
+.btn-ghost {
+  padding: 11px 20px;
+  border-radius: 10px;
+  border: 1px solid #dde3ee;
+  background: #fff;
+  color: #475467;
+  font-size: 14.5px;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.btn-ghost:hover { background: #f8fafc; }
+
+.quiz-status {
+  margin: 12px 0 0;
+  min-height: 20px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: #b54708;
+}
+
+/* 加载态 */
+.quiz-loading {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.quiz-fox {
+  width: 84px;
+  height: 84px;
+  flex-shrink: 0;
+}
+
+.quiz-loading-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: #1d2939;
+}
+
+.quiz-loading-sub {
+  margin: 6px 0 0;
+  font-size: 13.5px;
+  color: #98a2b3;
+}
+
+/* 题目 */
+.quiz-form {
+  margin-top: 22px;
+}
+
+.question {
+  background: #fff;
+  border: 1px solid #e8ecf3;
+  border-radius: 16px;
+  padding: 22px 24px;
+  margin-bottom: 16px;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, .05);
+}
+
+.question-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.question-no {
+  font-size: 13px;
+  font-weight: 600;
+  color: #2563eb;
+  letter-spacing: .04em;
+}
+
+.question-type {
+  font-size: 12.5px;
+  color: #98a2b3;
+}
+
+.question-stem {
+  margin: 6px 0 16px;
+  font-size: 16.5px;
+  line-height: 1.65;
+  font-weight: 600;
+  color: #101828;
+}
+
+.options {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.option {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid #e4e9f2;
+  background: #fbfcfe;
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: #344054;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .16s ease, background .16s ease;
+}
+
+.option:hover { background: #f3f7fd; border-color: #b9d0ee; }
+
+.option.is-picked {
+  border-color: #2563eb;
+  background: #eff5ff;
+  color: #1d4ed8;
+}
+
+.option-key {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #e8eef8;
+  color: #475467;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 22px;
+  text-align: center;
+}
+
+.option.is-picked .option-key {
+  background: #2563eb;
+  color: #fff;
+}
+
+.quiz-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+/* 结果 */
+.quiz-result {
+  margin-top: 22px;
+}
+
+.result-summary {
+  background: linear-gradient(180deg, #10203f 0%, #0b1526 100%);
+  color: #eaf1ff;
+  border-radius: 16px;
+  padding: 24px 26px;
+  margin-bottom: 18px;
+}
+
+.result-summary .score {
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -.01em;
+}
+
+.result-summary .score span {
+  font-size: 15px;
+  font-weight: 500;
+  color: rgba(214, 228, 252, .7);
+  margin-left: 8px;
+}
+
+.result-summary .line {
+  margin: 12px 0 0;
+  font-size: 14.5px;
+  line-height: 1.75;
+  color: rgba(226, 236, 255, .88);
+}
+
+.result-item {
+  background: #fff;
+  border: 1px solid #e8ecf3;
+  border-radius: 16px;
+  padding: 20px 24px;
+  margin-bottom: 14px;
+  border-left: 4px solid transparent;
+}
+
+.result-item.is-right { border-left-color: #12b76a; }
+.result-item.is-wrong { border-left-color: #f04438; }
+
+.result-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.result-mark {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .04em;
+}
+
+.result-item.is-right .result-mark { color: #067647; }
+.result-item.is-wrong .result-mark { color: #b42318; }
+
+.result-stem {
+  margin: 0 0 10px;
+  font-size: 15.5px;
+  line-height: 1.65;
+  font-weight: 600;
+  color: #101828;
+}
+
+.result-line {
+  margin: 6px 0 0;
+  font-size: 14px;
+  line-height: 1.7;
+  color: #475467;
+}
+
+.result-line b {
+  color: #1d2939;
+  font-weight: 600;
+}
+
+.result-source {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 10px;
+  font-size: 13.5px;
+  color: #2563eb;
+  text-decoration: none;
+}
+
+.result-source:hover { text-decoration: underline; }
+
+.quiz-about {
+  margin-top: 40px;
+  padding-top: 22px;
+  border-top: 1px solid #e8ecf3;
+}
+
+.quiz-about h2 {
+  margin: 20px 0 8px;
+  font-size: 15px;
+  font-weight: 700;
+  color: #101828;
+}
+
+.quiz-about p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.8;
+  color: #475467;
+}
+
+@media (max-width: 720px) {
+  .quiz-hero { padding: 30px 0 18px; }
+  .quiz-hero h1 { font-size: 27px; }
+  .quiz-card { padding: 20px 18px; }
+  .quiz-custom { flex-direction: column; }
+  .question { padding: 18px 16px; }
+  .question-stem { font-size: 15.5px; }
+  .option { font-size: 14px; }
+  .result-summary { padding: 20px 18px; }
+  .result-item { padding: 18px 16px; }
+}
+
+/* —— 嵌在「同一件事，谁在怎么说」里的测验 —— */
+.card.quiz-inline {
+  margin-top: 16px;
+}
+
+.quiz-inline-head {
+  padding: 4px 2px 2px;
+}
+
+.quiz-inline-kicker {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #eef4ff;
+  color: #2563eb;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: .04em;
+}
+
+.quiz-inline-title {
+  margin: 12px 0 0;
+  font-size: 19px;
+  font-weight: 700;
+  color: #101828;
+}
+
+.quiz-inline-sub {
+  margin: 8px 0 16px;
+  font-size: 14px;
+  line-height: 1.75;
+  color: #475467;
+}
+
+.quiz-inline-body {
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid #eef1f6;
+}
+
+.quiz-inline-loading,
+.quiz-inline-error {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.7;
+  color: #667085;
+}
+
+.quiz-inline-error { color: #b54708; }
+
+.quiz-inline .result-item { border-radius: 12px; }
