@@ -15,6 +15,7 @@
   var root = null;
   var btnEl = null;
   var commentBtnEl = null;
+  var scanBtnEl = null;
   var panelEl = null;
   var currentText = '';
 
@@ -34,11 +35,8 @@
       '  box-shadow:0 8px 24px rgba(2,6,23,.35);transform:translate(-50%,-100%);}',
       '.q-btn:hover{background:#1e293b}',
       '.q-btn.on{display:flex}',
-      '.q-scan{position:fixed;right:22px;bottom:22px;display:flex;align-items:center;gap:6px;padding:8px 14px;',
-      '  background:#4c1d95;color:#fff;border:none;border-radius:999px;cursor:pointer;',
-      '  font:600 12.5px/1.2 "PingFang SC","Microsoft YaHei",system-ui,sans-serif;',
-      '  box-shadow:0 10px 26px rgba(76,29,149,.38);opacity:.92}',
-      '.q-scan:hover{background:#5b21b6;opacity:1}',
+      '.q-btn-scan{background:#4c1d95}',
+      '.q-btn-scan:hover{background:#5b21b6}',
       '.q-btn-comments{background:#4c1d95}',
       '.q-btn-comments:hover{background:#5b21b6}',
       '.q-mark{width:18px;height:18px;border-radius:6px;background:#2563eb;display:flex;',
@@ -70,7 +68,7 @@
       '</style>',
       '<button class="q-btn q-btn-inspect" type="button"><span class="q-mark">守</span><span>查这句</span></button>',
       '<button class="q-btn q-btn-comments" type="button"><span class="q-mark">评</span><span>看评论</span></button>',
-      '<button class="q-scan" type="button" title="扫这一页的评论区"><span class="q-mark">扫</span><span>扫评论</span></button>',
+      '<button class="q-btn q-btn-scan" type="button"><span class="q-mark">扫</span><span>扫评论</span></button>',
       '<div class="q-panel">',
       '  <button class="q-close" type="button">✕</button>',
       '  <div class="q-body"></div>',
@@ -96,9 +94,10 @@
         runComments();
       });
     }
-    var scanBtn = root.querySelector('.q-scan');
-    if (scanBtn) {
-      scanBtn.addEventListener('click', function (e) {
+    scanBtnEl = root.querySelector('.q-btn-scan');
+    if (scanBtnEl) {
+      scanBtnEl.addEventListener('mousedown', function (e) { e.preventDefault(); });
+      scanBtnEl.addEventListener('click', function (e) {
         e.preventDefault();
         e.stopPropagation();
         runScan();
@@ -109,6 +108,7 @@
   function hideButton() {
     if (btnEl) btnEl.classList.remove('on');
     if (commentBtnEl) commentBtnEl.classList.remove('on');
+    if (scanBtnEl) scanBtnEl.classList.remove('on');
   }
 
   function hidePanel() {
@@ -131,6 +131,11 @@
       commentBtnEl.style.left = (bx + 96) + 'px';
       commentBtnEl.style.top = by + 'px';
       commentBtnEl.classList.add('on');
+    }
+    if (scanBtnEl) {
+      scanBtnEl.style.left = (bx + 192) + 'px';
+      scanBtnEl.style.top = by + 'px';
+      scanBtnEl.classList.add('on');
     }
   }
 
