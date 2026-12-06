@@ -42,9 +42,34 @@ body {
 
 /* ── 顶栏 ───────────────────────────── */
 .topbar {
-  background: var(--card);
-  border-bottom: 1px solid var(--line);
+  background: #0f172a;
+  border-bottom: 1px solid rgba(255, 255, 255, .08);
+  position: relative;
 }
+
+/* 每个工具一条彩色顶边：守=蓝 / 辩=青 / 检=橙 */
+.topbar::before {
+  content: "";
+  display: block;
+  height: 3px;
+  background: linear-gradient(90deg, #2563eb, #3b82f6);
+}
+body.views .topbar::before {
+  background: linear-gradient(90deg, #0891b2, #22d3ee);
+}
+body.draft .topbar::before {
+  background: linear-gradient(90deg, #ea580c, #fb923c);
+}
+
+.topbar .topbar-inner { color: #f8fafc; }
+.topbar .brand-name { color: #f8fafc; }
+.topbar .brand-sub { color: rgba(248, 250, 252, .55); }
+.topbar .brand-mark {
+  background: rgba(255, 255, 255, .14);
+  color: #fff;
+}
+.topbar .top-link { color: rgba(248, 250, 252, .62); }
+.topbar .top-link:hover { color: #fff; }
 
 .topbar-inner {
   display: flex;
@@ -1372,3 +1397,30 @@ a.tool-card:hover {
   .draft-foot { flex-direction: column; align-items: stretch; }
   .draft-actions { justify-content: flex-end; }
 }
+
+/* ── 结果卡状态竖条 ─────────────────────
+   结论等级用左侧粗竖条表达，扫一眼就有颜色判断，
+   不用先读小徽章上的字。 */
+.card.result {
+  border-left: 5px solid transparent;
+  box-shadow: 0 12px 34px rgba(15, 23, 42, .10);
+}
+.card.result.state-ok { border-left-color: var(--ok); }
+.card.result.state-warn { border-left-color: var(--warn); }
+.card.result.state-alert { border-left-color: var(--alert); }
+.card.result.state-unknown { border-left-color: var(--unknown); }
+
+/* 所有卡片的阴影统一加深一档，白底页面更有层次 */
+.card {
+  box-shadow: 0 8px 24px rgba(15, 23, 42, .07);
+}
+
+/* 划词扩展下载链接 */
+.ext-link {
+  color: var(--brand);
+  font-weight: 600;
+  text-decoration: none;
+  border-bottom: 1px solid rgba(13, 110, 253, .35);
+}
+.ext-link:hover { border-bottom-color: var(--brand); }
+

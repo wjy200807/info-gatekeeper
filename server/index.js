@@ -478,6 +478,25 @@ function runAuth(req, res, url) {
 // ── 启动 ──────────────────────────────────────────────────
 const server = http.createServer((req, res) => {
   const url = (req.url || '').split('?')[0];
+
+  // 白名单来源允许跨域：浏览器扩展在知乎页面里会直接调这里
+  const origin = String(req.headers.origin || '');
+  const originAllowed =
+    /^https:\/\/(?:[a-z0-9-]+\.)?zhihu\.com$/i.test(origin) ||
+    /^http:\/\/(?:127\.0\.0\.1|localhost)(?::\d+)?$/i.test(origin);
+  if (originAllowed) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+    res.setHeader('Access-Control-Max-Age', '600');
+  }
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204);
+    res.end();
+    return;
+  }
+
   if (url === '/api/analyze') return handleAnalyze(req, res);
   if (url === '/api/views') return handleViews(req, res);
   if (url === '/api/draft-check') return handleDraft(req, res);

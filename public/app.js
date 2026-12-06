@@ -137,6 +137,8 @@ function render(result, fallback, related, fallbackReason) {
   const state = result.state || 'unknown';
   el.stateBadge.className = `state-badge ${state}`;
   el.stateBadge.textContent = STATE_TEXT[state] || '无法判断';
+  // 结果卡左侧竖条跟随结论等级（绿/黄/红），比只有小徽章更好扫
+  if (el.result) el.result.className = `card result state-${state}`;
 
   const mascot = $('mascot');
   if (mascot && STATE_GIF[state]) mascot.src = STATE_GIF[state];

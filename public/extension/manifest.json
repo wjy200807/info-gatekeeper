@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "知乎信息守门员 · 查这句",
+  "version": "1.0.0",
+  "description": "在知乎网页里选中一段话，看看它值不值得信、要不要对照。",
+  "host_permissions": [
+    "https://gatekeeper-360108-14-1550850253.sh.run.tcloudbase.com/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": ["https://www.zhihu.com/*", "https://zhuanlan.zhihu.com/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

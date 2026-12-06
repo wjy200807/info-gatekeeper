@@ -1,0 +1,204 @@
+/* 知乎信息守门员 · 查这句
+ * 在知乎网页里选中一段话 → 浮出小按钮 → 调信息守门员接口 → 就地给结论。
+ *
+ * 用 Shadow DOM 包住所有 UI，避免被知乎页面的样式污染。
+ */
+(function () {
+  'use strict';
+
+  var API = 'https://gatekeeper-360108-14-1550850253.sh.run.tcloudbase.com/api/analyze';
+  var MIN_CHARS = 20;
+  var MAX_CHARS = 3000;
+
+  var host = null;
+  var root = null;
+  var btnEl = null;
+  var panelEl = null;
+  var currentText = '';
+
+  function buildUI() {
+    if (host) return;
+
+    host = document.createElement('div');
+    host.id = 'kanshan-gatekeeper-ext';
+    host.style.cssText = 'all:initial;position:fixed;z-index:2147483647;left:0;top:0;width:0;height:0;';
+    root = host.attachShadow({ mode: 'open' });
+    root.innerHTML = [
+      '<style>',
+      ':host{all:initial}',
+      '.q-btn{position:fixed;display:none;align-items:center;gap:6px;padding:7px 13px;',
+      '  background:#0f172a;color:#fff;border:none;border-radius:999px;cursor:pointer;',
+      '  font:600 13px/1.2 "PingFang SC","Microsoft YaHei",system-ui,sans-serif;',
+      '  box-shadow:0 8px 24px rgba(2,6,23,.35);transform:translate(-50%,-100%);}',
+      '.q-btn:hover{background:#1e293b}',
+      '.q-btn.on{display:flex}',
+      '.q-mark{width:18px;height:18px;border-radius:6px;background:#2563eb;display:flex;',
+      '  align-items:center;justify-content:center;font-size:11px;font-weight:700}',
+      '.q-panel{position:fixed;width:360px;max-height:70vh;overflow-y:auto;display:none;',
+      '  background:#fff;color:#111827;border-radius:16px;padding:18px 18px 16px;',
+      '  box-shadow:0 24px 60px rgba(15,23,42,.28);',
+      '  font:400 13px/1.7 "PingFang SC","Microsoft YaHei",system-ui,sans-serif;}',
+      '.q-panel.on{display:block}',
+      '.q-close{position:absolute;right:12px;top:12px;width:24px;height:24px;border:none;',
+      '  background:#f1f5f9;border-radius:8px;cursor:pointer;color:#64748b;font-size:14px;line-height:1}',
+      '.q-badge{display:inline-block;padding:4px 11px;border-radius:999px;font-size:12px;font-weight:600}',
+      '.q-badge.ok{background:#e8f6ee;color:#1f9254}',
+      '.q-badge.warn{background:#fdf4e3;color:#9a6700}',
+      '.q-badge.alert{background:#fdeceb;color:#c0392b}',
+      '.q-badge.unknown{background:#eef0f2;color:#5c6269}',
+      '.q-rem{margin:9px 0 14px;font-size:14px;font-weight:600;color:#111827;line-height:1.6}',
+      '.q-row{display:flex;justify-content:space-between;padding:7px 0;border-top:1px solid #eef2f6;font-size:13px}',
+      '.q-row b{font-weight:600;color:#111827}',
+      '.q-note{margin-top:12px;font-size:11px;color:#94a3b8;line-height:1.6}',
+      '.q-loading{padding:6px 0 2px;color:#5c6269}',
+      '.q-spin{display:inline-block;width:13px;height:13px;border:2px solid #cbd5e1;',
+      '  border-top-color:#2563eb;border-radius:50%;animation:s .8s linear infinite;vertical-align:-2px;margin-right:7px}',
+      '@keyframes s{to{transform:rotate(1turn)}}',
+      '</style>',
+      '<button class="q-btn" type="button"><span class="q-mark">守</span><span>查这句</span></button>',
+      '<div class="q-panel">',
+      '  <button class="q-close" type="button">✕</button>',
+      '  <div class="q-body"></div>',
+      '</div>'
+    ].join('');
+
+    document.documentElement.appendChild(host);
+    btnEl = root.querySelector('.q-btn');
+    panelEl = root.querySelector('.q-panel');
+    root.querySelector('.q-close').addEventListener('click', hidePanel);
+    btnEl.addEventListener('mousedown', function (e) { e.preventDefault(); });
+    btnEl.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      runAnalyze();
+    });
+  }
+
+  function hideButton() {
+    if (btnEl) btnEl.classList.remove('on');
+  }
+
+  function hidePanel() {
+    if (panelEl) panelEl.classList.remove('on');
+  }
+
+  function hostSize() {
+    return { vw: window.innerWidth, vh: window.innerHeight };
+  }
+
+  function showButton(x, y) {
+    var s = hostSize();
+    var bx = Math.min(Math.max(x, 90), s.vw - 90);
+    var by = y - 12;
+    btnEl.style.left = bx + 'px';
+    btnEl.style.top = (by < 56 ? 56 : by) + 'px';
+    btnEl.classList.add('on');
+  }
+
+  function placePanel(x, y) {
+    var s = hostSize();
+    var w = 360;
+    var left = Math.min(Math.max(16, x - w / 2), s.vw - w - 16);
+    var top = Math.min(Math.max(16, y + 18), s.vh - 260);
+    panelEl.style.left = left + 'px';
+    panelEl.style.top = top + 'px';
+  }
+
+  function readSelection() {
+    var sel = window.getSelection();
+    if (!sel || !sel.rangeCount) return null;
+    var text = String(sel.toString() || '').trim();
+    if (text.length < MIN_CHARS) return null;
+    if (text.length > MAX_CHARS) text = text.slice(0, MAX_CHARS);
+    var rect = sel.getRangeAt(0).getBoundingClientRect();
+    if (!rect || (!rect.width && !rect.height)) return null;
+    return { text: text, x: rect.left + rect.width / 2, y: rect.top };
+  }
+
+  function onMouseUp() {
+    if (!btnEl) return;
+    // 点自己家的浮层时不要重复触发
+    setTimeout(function () {
+      var picked = readSelection();
+      if (!picked) { hideButton(); return; }
+      currentText = picked.text;
+      showButton(picked.x, picked.y);
+    }, 10);
+  }
+
+  function runAnalyze() {
+    hideButton();
+    var sel = window.getSelection();
+    var rect = sel && sel.rangeCount ? sel.getRangeAt(0).getBoundingClientRect() : { left: 200, top: 200 };
+    placePanel(rect.left + rect.width / 2, rect.bottom);
+    panelEl.classList.add('on');
+
+    var body = panelEl.querySelector('.q-body');
+    body.innerHTML = '<p class="q-loading"><span class="q-spin"></span>正在看这段字…</p>';
+
+    var ctrl = new AbortController();
+    var timer = setTimeout(function () { ctrl.abort(); }, 40000);
+
+    fetch(API, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: currentText }),
+      signal: ctrl.signal
+    })
+      .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
+      .then(function (json) {
+        clearTimeout(timer);
+        if (!json || !json.ok || !json.data) throw new Error(json && json.error ? json.error : 'failed');
+        render(body, json.data, json.fallback);
+      })
+      .catch(function (err) {
+        clearTimeout(timer);
+        var msg = err && err.name === 'AbortError' ? '这次太慢了，没等到结果。' : '没连上服务，稍后再试。';
+        body.innerHTML = '<p class="q-loading">' + msg + '</p>';
+      });
+  }
+
+  function esc(s) {
+    return String(s || '').replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
+
+  function render(body, data, fallback) {
+    var state = data.state || 'unknown';
+    var textMap = { ok: '依据较充分', warn: '建议交叉核对', alert: '谨慎对待', unknown: '无法判断' };
+    var html = '';
+    html += '<span class="q-badge ' + state + '">' + (textMap[state] || '无法判断') + '</span>';
+    html += '<p class="q-rem">' + esc(data.reminder || '') + '</p>';
+    html += '<div class="q-row"><span>内容性质</span><b>' + esc(data.nature || '—') + '</b></div>';
+    html += '<div class="q-row"><span>证据充分度</span><b>' + esc(data.evidence || '—') + '</b></div>';
+    html += '<div class="q-row"><span>可信度建议</span><b>' + esc(data.credibility || '—') + '</b></div>';
+    html += '<p class="q-note">' + (fallback ? '服务暂时连不上，这是预置样例。' : '由 DeepSeek 分析，仅供参考。') + '</p>';
+    body.innerHTML = html;
+  }
+
+  function onDocMouseDown(e) {
+    if (!host) return;
+    // 点在别处：收起按钮与面板（点浮层内部不算）
+    if (e.composedPath && e.composedPath().indexOf(host) !== -1) return;
+    hideButton();
+  }
+
+  function onKey(e) {
+    if (e.key === 'Escape') { hideButton(); hidePanel(); }
+  }
+
+  function init() {
+    buildUI();
+    document.addEventListener('mouseup', onMouseUp, true);
+    document.addEventListener('mousedown', onDocMouseDown, true);
+    document.addEventListener('keydown', onKey, true);
+    window.addEventListener('scroll', hideButton, true);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
