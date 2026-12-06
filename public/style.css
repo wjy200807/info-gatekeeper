@@ -2156,3 +2156,165 @@ body.check-page .disclaim { font-size: 13.5px; }
   font-size: 14.5px;
   line-height: 1.75;
 }
+/* ── 发帖前体检：一张摊在桌上的稿纸 ────────────────────────── */
+body.draft-page {
+  background:
+    radial-gradient(1100px 620px at 50% -8%, rgba(180, 120, 60, .16) 0%, rgba(26, 20, 16, 0) 62%),
+    repeating-linear-gradient(92deg, rgba(0, 0, 0, .05) 0 3px, transparent 3px 9px),
+    #1b1512;
+}
+
+body.draft-page .tool-hero {
+  background: transparent;
+  border-bottom: 1px solid rgba(255, 255, 255, .07);
+}
+
+body.draft-page .tool-hero h1 { color: #fdf8f0; }
+body.draft-page .tool-hero p { color: rgba(226, 214, 198, .66); }
+
+body.draft-page .draft-panel.paper-sheet {
+  position: relative;
+  background: #fdfbf5;
+  border: none;
+  border-radius: 4px;
+  box-shadow:
+    0 26px 60px rgba(0, 0, 0, .55),
+    0 2px 0 rgba(255, 255, 255, .6) inset;
+}
+
+body.draft-page .draft-panel.paper-sheet::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 4px;
+  background: repeating-linear-gradient(180deg,
+    transparent 0 33px,
+    rgba(120, 140, 180, .13) 33px 34px);
+  pointer-events: none;
+}
+
+body.draft-page .draft-panel.paper-sheet::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  border-radius: 4px 0 0 4px;
+  background: linear-gradient(180deg, #ef4444 0%, rgba(239, 68, 68, .25) 100%);
+  opacity: .7;
+}
+
+body.draft-page .draft-input {
+  position: relative;
+  background: transparent;
+  border: none;
+  font-family: "Songti SC", "SimSun", "Noto Serif CJK SC", serif;
+  font-size: 16px;
+  line-height: 34px;
+  color: #2c2620;
+}
+
+body.draft-page .draft-input::placeholder { color: #b3a89a; }
+
+body.draft-page .draft-count { color: #8a7f70; }
+
+body.draft-page .draft-demo {
+  background: #f3ece0;
+  border: 1px solid #e0d5c4;
+  color: #7a6a55;
+}
+
+body.draft-page #draft-go {
+  background: #b91c1c;
+  box-shadow: 0 8px 20px rgba(185, 28, 28, .35);
+}
+
+body.draft-page #draft-go:hover { background: #991b1b; }
+
+/* 结果卡也是纸 */
+body.draft-page #result {
+  position: relative;
+  background: #fdfbf5;
+  border: none;
+  border-radius: 4px;
+  box-shadow: 0 26px 60px rgba(0, 0, 0, .55);
+}
+
+body.draft-page .manuscript {
+  background: transparent;
+  border: none;
+  border-bottom: 1px dashed #ddd2bf;
+  border-radius: 0;
+  padding: 0 0 18px;
+  margin-bottom: 18px;
+}
+
+body.draft-page .manuscript-label { color: #a8957a; }
+
+body.draft-page .manuscript-body {
+  font-family: "Songti SC", "SimSun", "Noto Serif CJK SC", serif;
+  font-size: 15.5px;
+  line-height: 2.1;
+  color: #2c2620;
+}
+
+/* 问题变成便利贴 */
+body.draft-page .issue {
+  position: relative;
+  background: #fff9e6;
+  border: 1px solid #f0e2b8;
+  border-left: 3px solid #f0b429;
+  border-radius: 4px;
+  box-shadow: 0 10px 24px rgba(120, 90, 30, .16);
+  transform: rotate(-.35deg);
+  margin-bottom: 14px;
+}
+
+body.draft-page .issue:nth-child(even) { transform: rotate(.4deg); }
+
+body.draft-page .issue-head .issue-type {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+body.draft-page .issue-quote {
+  border-left-color: #f59e0b;
+  color: #44403c;
+  font-family: "Songti SC", "SimSun", serif;
+}
+
+body.draft-page .about { color: rgba(226, 214, 198, .5); }
+body.draft-page .about h2, body.draft-page .about h3 { color: rgba(240, 232, 220, .8); }
+body.draft-page .about p { color: rgba(226, 214, 198, .56); }
+body.draft-page #result,
+body.draft-page #loading,
+body.draft-page #fallback {
+  margin-top: 22px;
+}
+
+body.draft-page #loading,
+body.draft-page #fallback {
+  background: #fdfbf5;
+  border: none;
+  border-radius: 4px;
+  box-shadow: 0 20px 46px rgba(0, 0, 0, .45);
+}
+
+body.draft-page .tool-hero {
+  position: relative;
+}
+
+body.draft-page .draft-guard {
+  position: absolute;
+  right: 24px;
+  bottom: 6px;
+  width: 120px;
+  height: 120px;
+  filter: drop-shadow(0 14px 26px rgba(0, 0, 0, .6));
+  opacity: .96;
+}
+
+@media (max-width: 720px) {
+  body.draft-page .draft-guard { width: 84px; height: 84px; right: 12px; }
+}
